@@ -1,4 +1,8 @@
-/** Device-only storage for the personal dashboard. localStorage, nothing sent to the server. */
+/** 
+    Device-only storage for the personal dashboard. localStorage, nothing sent to the server. 
+    TODO: check for anonimization Typescript utils to protect user data.
+*/
+
 import { useCallback, useEffect, useState } from "react";
 import { CREDITS_DEFAULT, HSA_TARGET_DEFAULT, MEMBERSHIP_DEFAULT } from "./config";
 import type { CreditUse, Gear, HsaSpend, PanelTest, Planned, SaunaSession } from "./calc";
