@@ -8,26 +8,26 @@ export type ModalityKey = "contrast" | "cold_plunge" | "steam";
  */
 export const SECOND_MODALITY: ModalityKey = "contrast";
 
-/** Venues are names + external links only. Their own apps stay the booking layer. No affiliation. */
+/** Venues are generic labels + optional external links. Their own apps stay the booking layer. */
 export type Venue = { id: string; name: string; url: string };
 
 export const VENUES: Venue[] = [
-  { id: "watercourse", name: "Watercourse Way", url: "https://watercourseway.com" },
-  { id: "perspire", name: "Perspire", url: "https://www.perspiresaunastudio.com" },
-  { id: "first-fire", name: "First Fire", url: "" },
+  { id: "sauna-studio", name: "Sauna studio", url: "" },
+  { id: "bathhouse", name: "Bathhouse", url: "" },
+  { id: "recovery-studio", name: "Recovery studio", url: "" },
   { id: "home", name: "Home", url: "" },
 ];
 
-/** Unlimited membership, labeled generically; the venue name is editable in the UI. */
+/** Unlimited membership defaults; the venue name and price are editable in the UI. */
 export const MEMBERSHIP_DEFAULT = {
   label: "Sauna studio (unlimited)",
-  venueName: "Perspire",
+  venueName: "Sauna studio",
   monthlyPrice: 0,
 };
 
-/** Credit counter: counts, dates, venue name only. */
+/** Credit counter defaults: generic package label and starting count only. */
 export const CREDITS_DEFAULT = {
-  label: "Abbey Neuropsychology (to confirm)",
+  label: "Session pack",
   total: 4,
 };
 
