@@ -83,11 +83,11 @@ export const GUARDRAILS = [
   "If anything feels off, stop and cool down.",
 ];
 
-/** At-home kit: the user's existing infrared panels. Small-area routine. */
+/** At-home kit: generic small-area devices and routine. */
 export const HOME_KIT = {
   items: [
-    { name: "Infrared back pad", model: "Model TBD (placeholder)" },
-    { name: "Glove applicators (to confirm)", model: "Model TBD" },
+    { name: "Infrared pad", model: "Generic" },
+    { name: "Spot applicator", model: "Generic" },
   ],
   routine: [
     "One area at a time.",

@@ -11,14 +11,14 @@ a marketplace feature, not a business, no venue outreach.
 - Heat guardrails: gentle ladder from 120–130°F, 20-minute cap, cool-down,
   rest days. Soft, non-medical copy.
 - Sauna session log (date, venue, room temp, minutes, cool-down done).
-- Sauna studio (unlimited) membership: visits per month and cost per visit.
-  Venue name editable (default "Perspire"); no partnership implied.
-- At-home kit: infrared back pad (placeholder model) and glove applicators
-  (to confirm), a small-area routine, and a panel test log.
+- Sauna studio (unlimited) membership: visits per month and cost per visit,
+  with an editable venue name and monthly price.
+- At-home kit: generic device list, a small-area routine, and a panel test log.
 - Calendar month view with plans and a plain `.ics` export (no calendar API).
-- Owned-gear list: manual entry or pasted order CSV (e.g. Amazon).
-- HSA spend tracker toward a ~$3,000/yr target (amounts, dates, categories).
-- Credits counter: 4 at Abbey Neuropsychology (to confirm) — counts and dates.
+- Owned-gear list: manual entry or pasted order CSV.
+- HSA spend tracker toward an editable yearly target (amounts, dates,
+  categories).
+- Credits counter: generic session pack with counts and dates.
 
 **Data:** everything is in `localStorage` on the device. No new server
 routes, tables, or migrations. No medical or health fields (no diagnoses,

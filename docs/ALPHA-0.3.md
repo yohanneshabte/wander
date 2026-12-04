@@ -1,22 +1,23 @@
 # 0.3 alpha — personal dashboard
 
-Personal-use only. `/me` is a client-side tool for the repo owner. Existing
-venue apps stay the booking layer; venues here are names plus links.
+Personal-use only. `/me` is a client-side recovery log kept on the device.
+External venue apps stay the booking layer; `VENUES` in
+`src/lib/personal/config.ts` uses generic placeholders by default.
 
-| File | What |
-| --- | --- |
-| `src/lib/personal/config.ts` | `SECOND_MODALITY` (one swap point), venues, defaults |
-| `src/lib/personal/protocol.ts` | water layer, modality layers, heat ladder, guardrails, home kit |
-| `src/lib/personal/calc.ts` | pure helpers: visits/month, cost per visit, credits, HSA, CSV, `.ics` |
-| `src/lib/personal/store.ts` | device-only `localStorage` (`wander-personal-v1`) |
-| `src/routes/me.tsx` | the dashboard |
+| File                           | What                                                                  |
+| ------------------------------ | --------------------------------------------------------------------- |
+| `src/lib/personal/config.ts`   | `SECOND_MODALITY` (one swap point), generic venues, defaults          |
+| `src/lib/personal/protocol.ts` | water layer, modality layers, heat ladder, guardrails, home kit       |
+| `src/lib/personal/calc.ts`     | pure helpers: visits/month, cost per visit, credits, HSA, CSV, `.ics` |
+| `src/lib/personal/store.ts`    | device-only `localStorage` (`wander-personal-v1`)                     |
+| `src/routes/me.tsx`            | the dashboard                                                         |
 
 ## Second modality
 
-Repo evidence did not name it. Catalog/tags mention cold plunge, steam,
-"contrast" (Recover chip hint, SoliVana "Fire & Ice" contrast suites), so the
-default is **contrast** (hot and cold alternating). Change `SECOND_MODALITY`
-to `"cold_plunge"` or `"steam"` to swap.
+Repo evidence did not name a single modality. Catalog and market tags include
+cold plunge, steam, and contrast recovery suites, so the default is
+**contrast** (hot and cold alternating). Change `SECOND_MODALITY` to
+`"cold_plunge"` or `"steam"` to swap.
 
 ## Data rules
 

@@ -99,7 +99,7 @@ function toIsoDate(raw: string) {
   return new Date(t).toISOString().slice(0, 10);
 }
 
-/** Parse a pasted order CSV (e.g. an Amazon order export). Needs a header row with a name/title column. */
+/** Parse a pasted order CSV. Needs a header row with a name, title, or item column. */
 export function parseGearCsv(text: string): Omit<Gear, "id">[] {
   const lines = text.split(/\r?\n/).filter((l) => l.trim());
   if (lines.length < 2) return [];
@@ -119,7 +119,7 @@ export function parseGearCsv(text: string): Omit<Gear, "id">[] {
         name,
         date: iDate >= 0 ? toIsoDate(cols[iDate] || "") : "",
         price: Number.isFinite(price) ? price : 0,
-        source: "Amazon (CSV)",
+        source: "CSV",
       },
     ];
   });

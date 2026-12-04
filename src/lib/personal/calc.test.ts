@@ -12,13 +12,19 @@ import {
   visitsByMonth,
 } from "./calc.ts";
 
-function session(date: string, venue = "Perspire") {
+const DEFAULT_VENUE = "Venue A";
+const OTHER_VENUE = "Venue B";
+const UNMATCHED_VENUE = "Venue C";
+const DEFAULT_TEMP_F = 125;
+const DEFAULT_MINUTES = 15;
+
+function session(date: string, venue = DEFAULT_VENUE) {
   return {
     id: `${date}-${venue}`,
     date,
     venue,
-    tempF: 125,
-    minutes: 15,
+    tempF: DEFAULT_TEMP_F,
+    minutes: DEFAULT_MINUTES,
     coolDown: true,
   };
 }
@@ -31,9 +37,9 @@ describe("visitsByMonth", () => {
           session("2026-11-01"),
           session("2026-11-03"),
           session("2026-10-30"),
-          session("2026-11-02", "Watercourse Way"),
+          session("2026-11-02", OTHER_VENUE),
         ],
-        " perspire ",
+        " venue a ",
       ),
       [
         ["2026-11", 2],
@@ -43,7 +49,7 @@ describe("visitsByMonth", () => {
   });
 
   it("returns no visits when the venue does not match", () => {
-    assert.deepEqual(visitsByMonth([session("2026-11-01")], "Other"), []);
+    assert.deepEqual(visitsByMonth([session("2026-11-01")], UNMATCHED_VENUE), []);
   });
 });
 
@@ -112,7 +118,7 @@ describe("parseGearCsv", () => {
           name: "Back pad, infrared",
           date: "2026-03-02",
           price: 89.99,
-          source: "Amazon (CSV)",
+          source: "CSV",
         },
       ],
     );
@@ -132,13 +138,13 @@ describe("buildIcs", () => {
         date: "2026-11-05",
         time: "09:30",
         title: "Soak, then contrast",
-        venue: "Watercourse Way",
+        venue: DEFAULT_VENUE,
       },
     ]);
 
     assert.match(calendar, /DTSTART:20261105T093000\r\n/);
     assert.match(calendar, /SUMMARY:Soak\\, then contrast/);
-    assert.match(calendar, /LOCATION:Watercourse Way/);
+    assert.match(calendar, /LOCATION:Venue A/);
   });
 });
 

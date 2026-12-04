@@ -88,7 +88,7 @@ function MePage() {
   // Sauna session form
   const [s, setS] = useState({
     date: today(),
-    venue: venueNames[0],
+    venue: venueNames[0] ?? "",
     tempF: 125,
     minutes: 15,
     coolDown: true,
@@ -98,7 +98,7 @@ function MePage() {
   // IR panel test form
   const [p, setP] = useState({
     date: today(),
-    device: HOME_KIT.items[0].name,
+    device: HOME_KIT.items[0]?.name ?? "",
     area: "Lower back",
     setting: "Lowest",
     minutes: 10,
@@ -112,7 +112,7 @@ function MePage() {
     date: today(),
     time: "09:00",
     title: `Water + ${SECOND_LAYER.name}`,
-    venue: venueNames[0],
+    venue: venueNames[0] ?? "",
   });
   const grid = useMemo(() => monthGrid(cal.y, cal.m), [cal]);
 
