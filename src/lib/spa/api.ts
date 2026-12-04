@@ -13,6 +13,7 @@ import {
 } from "./engine";
 import type { MemberTierId, PaidVia } from "./membership";
 import type { VisitPing } from "./device";
+import { codeFromEnv } from "@/lib/demo-codes";
 
 export type SpaRole = "customer" | "staff" | "admin" | "store";
 
@@ -249,9 +250,9 @@ export const claimDesk = createServerFn({ method: "POST" })
   .validator((code: string) => code.trim().toLowerCase())
   .middleware([authMiddleware])
   .handler(async ({ context, data: code }) => {
-    const DESK = (process.env.WANDER_DESK_CODE || "channing").toLowerCase();
-    const OWNER = (process.env.WANDER_OWNER_CODE || "lotus").toLowerCase();
-    if (code !== DESK && code !== OWNER) {
+    const DESK = codeFromEnv("WANDER_DESK_CODE", "channing");
+    const OWNER = codeFromEnv("WANDER_OWNER_CODE", "lotus");
+    if (!code || (code !== DESK && code !== OWNER)) {
       throw new Error("That desk code did not match.");
     }
     const next: SpaRole = code === OWNER ? "admin" : "staff";
