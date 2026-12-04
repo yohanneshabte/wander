@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   buildIcs,
@@ -12,85 +12,143 @@ import {
   visitsByMonth,
 } from "./calc.ts";
 
-const sess = (date: string, venue = "Perspire") => ({
-  id: date + venue,
-  date,
-  venue,
-  tempF: 125,
-  minutes: 15,
-  coolDown: true,
-});
+function session(date: string, venue = "Perspire") {
+  return {
+    id: `${date}-${venue}`,
+    date,
+    venue,
+    tempF: 125,
+    minutes: 15,
+    coolDown: true,
+  };
+}
 
-test("visits per month and cost per visit", () => {
-  const v = visitsByMonth(
-    [
-      sess("2026-11-01"),
-      sess("2026-11-03"),
-      sess("2026-10-30"),
-      sess("2026-11-02", "Watercourse Way"),
-    ],
-    "perspire",
-  );
-  assert.deepEqual(v, [
-    ["2026-11", 2],
-    ["2026-10", 1],
-  ]);
-  assert.equal(costPerVisit(100, 4), 25);
-  assert.equal(costPerVisit(100, 0), null);
-});
-
-test("credits never go negative", () => {
-  assert.equal(creditsLeft(4, [{ id: "a", date: "2026-11-01" }]), 3);
-  assert.equal(
-    creditsLeft(1, [
-      { id: "a", date: "x" },
-      { id: "b", date: "y" },
-    ]),
-    0,
-  );
-});
-
-test("hsa year total", () => {
-  assert.equal(
-    hsaYearTotal(
+describe("visitsByMonth", () => {
+  it("groups matching visits newest month first", () => {
+    assert.deepEqual(
+      visitsByMonth(
+        [
+          session("2026-11-01"),
+          session("2026-11-03"),
+          session("2026-10-30"),
+          session("2026-11-02", "Watercourse Way"),
+        ],
+        " perspire ",
+      ),
       [
-        { id: "1", date: "2026-01-02", amount: 40, category: "x" },
-        { id: "2", date: "2025-12-31", amount: 99, category: "x" },
+        ["2026-11", 2],
+        ["2026-10", 1],
       ],
-      2026,
-    ),
-    40,
-  );
+    );
+  });
+
+  it("returns no visits when the venue does not match", () => {
+    assert.deepEqual(visitsByMonth([session("2026-11-01")], "Other"), []);
+  });
 });
 
-test("heat reminders and rest day", () => {
-  assert.equal(heatReminders({ tempF: 125, minutes: 15, coolDown: true }).length, 0);
-  assert.equal(heatReminders({ tempF: 125, minutes: 25, coolDown: false }).length, 2);
-  assert.equal(needsRestDay([sess("2026-11-03"), sess("2026-11-04")]), true);
-  assert.equal(needsRestDay([sess("2026-11-01"), sess("2026-11-04")]), false);
+describe("costPerVisit", () => {
+  it("calculates a rounded cost and returns null without visits", () => {
+    assert.equal(costPerVisit(100, 3), 33.33);
+    assert.equal(costPerVisit(100, 0), null);
+    assert.equal(costPerVisit(0, 3), null);
+  });
 });
 
-test("gear csv paste", () => {
-  const rows = parseGearCsv(
-    'Order Date,Title,Item Total\n2026-03-02,"Back pad, infrared",$89.99\n',
-  );
-  assert.equal(rows.length, 1);
-  assert.equal(rows[0].name, "Back pad, infrared");
-  assert.equal(rows[0].price, 89.99);
-  assert.deepEqual(parseGearCsv("nope"), []);
+describe("creditsLeft", () => {
+  it("subtracts usage without going below zero", () => {
+    assert.equal(creditsLeft(4, [{ id: "a", date: "2026-11-01" }]), 3);
+    assert.equal(
+      creditsLeft(1, [
+        { id: "a", date: "2026-11-01" },
+        { id: "b", date: "2026-11-02" },
+      ]),
+      0,
+    );
+  });
 });
 
-test("ics export and month grid", () => {
-  const ics = buildIcs([
-    {
-      id: "p1",
-      date: "2026-11-05",
-      time: "09:30",
-      title: "Soak, then contrast",
-      venue: "Watercourse Way",
-    },
-  ]);
-  assert.match(ics, /DTSTART:20261105T093000\r\n/);
-  assert.match(ics, /SUMMARY:Soak\\, then contrast/);
-  assert.equal(monthGrid(2026, 10).length % 7, 0);
+describe("hsaYearTotal", () => {
+  it("totals valid spending for the requested year", () => {
+    assert.equal(
+      hsaYearTotal(
+        [
+          { id: "a", date: "2026-01-02", amount: 40, category: "x" },
+          { id: "b", date: "2025-12-31", amount: 99, category: "x" },
+          { id: "c", date: "2026-06-01", amount: Number.NaN, category: "x" },
+        ],
+        2026,
+      ),
+      40,
+    );
+  });
+});
+
+describe("heatReminders", () => {
+  it("returns reminders only for exceeded limits", () => {
+    assert.deepEqual(heatReminders({ tempF: 125, minutes: 15, coolDown: true }), []);
+    assert.deepEqual(heatReminders({ tempF: 125, minutes: 25, coolDown: false }), [
+      "That's over the 20-minute cap — next time, try a shorter round.",
+      "Remember a cool-down after heat.",
+    ]);
+  });
+});
+
+describe("needsRestDay", () => {
+  it("flags back-to-back heat days but not gaps or fewer than two days", () => {
+    assert.equal(needsRestDay([session("2026-11-03"), session("2026-11-04")]), true);
+    assert.equal(needsRestDay([session("2026-11-01"), session("2026-11-04")]), false);
+    assert.equal(needsRestDay([session("2026-11-01")]), false);
+    assert.equal(needsRestDay([]), false);
+  });
+});
+
+describe("parseGearCsv", () => {
+  it("parses quoted names, prices, and dates", () => {
+    assert.deepEqual(
+      parseGearCsv('Order Date,Title,Item Total\n2026-03-02,"Back pad, infrared",$89.99\n'),
+      [
+        {
+          name: "Back pad, infrared",
+          date: "2026-03-02",
+          price: 89.99,
+          source: "Amazon (CSV)",
+        },
+      ],
+    );
+  });
+
+  it("returns no rows without a valid header and data row", () => {
+    assert.deepEqual(parseGearCsv("nope"), []);
+    assert.deepEqual(parseGearCsv("Order Date,Title\n"), []);
+  });
+});
+
+describe("buildIcs", () => {
+  it("exports an event with escaped text and its location", () => {
+    const calendar = buildIcs([
+      {
+        id: "event",
+        date: "2026-11-05",
+        time: "09:30",
+        title: "Soak, then contrast",
+        venue: "Watercourse Way",
+      },
+    ]);
+
+    assert.match(calendar, /DTSTART:20261105T093000\r\n/);
+    assert.match(calendar, /SUMMARY:Soak\\, then contrast/);
+    assert.match(calendar, /LOCATION:Watercourse Way/);
+  });
+});
+
+describe("monthGrid", () => {
+  it("returns a Sunday-first grid padded to a full week", () => {
+    const grid = monthGrid(2026, 11);
+
+    assert.deepEqual(grid.slice(0, 2), ["", ""]);
+    assert.equal(grid[2], "2026-12-01");
+    assert.equal(grid.at(-3), "2026-12-31");
+    assert.equal(grid.length % 7, 0);
+  });
 });
