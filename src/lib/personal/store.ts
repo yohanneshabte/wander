@@ -4,15 +4,15 @@
 */
 
 import { useCallback, useEffect, useState } from "react";
-import { CREDITS_DEFAULT, HSA_TARGET_DEFAULT, MEMBERSHIP_DEFAULT } from "./config";
-import type { CreditUse, Gear, HsaSpend, PanelTest, Planned, SaunaSession } from "./calc";
+import { CREDITS_DEFAULT, MEMBERSHIP_DEFAULT } from "./config";
+import type { CreditUse, DeviceUse, Gear, HsaSpend, Planned, SaunaSession } from "./calc";
 
 const KEY = "wander-personal-v1";
 
-/** Only counts, dates, venues, gear, temps/minutes, and amounts. No health fields by design. */
+/** Only counts, dates, venues, gear and amounts. No health fields by design. */
 export type PersonalData = {
   sessions: SaunaSession[];
-  panelTests: PanelTest[];
+  devices: DeviceUse[];
   planned: Planned[];
   gear: Gear[];
   hsa: HsaSpend[];
@@ -23,11 +23,11 @@ export type PersonalData = {
 
 export const EMPTY: PersonalData = {
   sessions: [],
-  panelTests: [],
+  devices: [],
   planned: [],
   gear: [],
   hsa: [],
-  hsaTarget: HSA_TARGET_DEFAULT,
+  hsaTarget: 0,
   credits: { ...CREDITS_DEFAULT, used: [] },
   membership: { ...MEMBERSHIP_DEFAULT },
 };
@@ -36,10 +36,15 @@ function read(): PersonalData {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return EMPTY;
-    const parsed = JSON.parse(raw) as Partial<PersonalData>;
+    const { panelTests, ...parsed } = JSON.parse(raw) as Partial<PersonalData> & {
+      panelTests?: { id: string; date: string; device: string }[];
+    };
     return {
       ...EMPTY,
       ...parsed,
+      devices:
+        parsed.devices ??
+        (panelTests ?? []).map(({ id, date, device }) => ({ id, date, device, note: "" })),
       credits: { ...EMPTY.credits, ...parsed.credits },
       membership: { ...EMPTY.membership, ...parsed.membership },
     };

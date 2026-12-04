@@ -4,10 +4,8 @@ import {
   buildIcs,
   costPerVisit,
   creditsLeft,
-  heatReminders,
   hsaYearTotal,
   monthGrid,
-  needsRestDay,
   parseGearCsv,
   visitsByMonth,
 } from "./calc.ts";
@@ -15,18 +13,9 @@ import {
 const DEFAULT_VENUE = "Venue A";
 const OTHER_VENUE = "Venue B";
 const UNMATCHED_VENUE = "Venue C";
-const DEFAULT_TEMP_F = 125;
-const DEFAULT_MINUTES = 15;
 
 function session(date: string, venue = DEFAULT_VENUE) {
-  return {
-    id: `${date}-${venue}`,
-    date,
-    venue,
-    tempF: DEFAULT_TEMP_F,
-    minutes: DEFAULT_MINUTES,
-    coolDown: true,
-  };
+  return { id: `${date}-${venue}`, date, venue };
 }
 
 describe("visitsByMonth", () => {
@@ -87,25 +76,6 @@ describe("hsaYearTotal", () => {
       ),
       40,
     );
-  });
-});
-
-describe("heatReminders", () => {
-  it("returns reminders only for exceeded limits", () => {
-    assert.deepEqual(heatReminders({ tempF: 125, minutes: 15, coolDown: true }), []);
-    assert.deepEqual(heatReminders({ tempF: 125, minutes: 25, coolDown: false }), [
-      "That's over the 20-minute cap — next time, try a shorter round.",
-      "Remember a cool-down after heat.",
-    ]);
-  });
-});
-
-describe("needsRestDay", () => {
-  it("flags back-to-back heat days but not gaps or fewer than two days", () => {
-    assert.equal(needsRestDay([session("2026-11-03"), session("2026-11-04")]), true);
-    assert.equal(needsRestDay([session("2026-11-01"), session("2026-11-04")]), false);
-    assert.equal(needsRestDay([session("2026-11-01")]), false);
-    assert.equal(needsRestDay([]), false);
   });
 });
 

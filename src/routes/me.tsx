@@ -1,27 +1,17 @@
-/** Personal 0.3 alpha dashboard: water-first protocol + logs, all kept on this device. */
+/** Personal 0.3 alpha dashboard: plain logs and bookkeeping, all kept on this device. No health guidance (docs/HEALTH.md). */
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Shell } from "@/components/shell";
 import { Button } from "@/components/ui/button";
-import { HSA_CATEGORIES, VENUES } from "@/lib/personal/config";
-import {
-  GUARDRAILS,
-  HEAT_CAP_MIN,
-  HEAT_LADDER,
-  HOME_KIT,
-  SECOND_LAYER,
-  WATER_LAYER,
-  type Layer,
-} from "@/lib/personal/protocol";
+import { HealthNotice } from "@/components/health-notice";
+import { SPEND_CATEGORIES, VENUES } from "@/lib/personal/config";
 import {
   buildIcs,
   costPerVisit,
   creditsLeft,
-  heatReminders,
   hsaYearTotal,
   monthGrid,
   monthKey,
-  needsRestDay,
   parseGearCsv,
   uid,
   visitsByMonth,
@@ -53,26 +43,6 @@ function Section({
   );
 }
 
-function LayerCard({ layer, n }: { layer: Layer; n: number }) {
-  return (
-    <div className={card}>
-      <p className="text-xs text-muted">Layer {n}</p>
-      <p className="font-medium">{layer.name}</p>
-      <p className="mt-1 text-xs leading-relaxed text-muted">{layer.intro}</p>
-      <ol className="mt-2 flex flex-col gap-1.5 text-sm">
-        {layer.steps.map((s, i) => (
-          <li key={s.title}>
-            <span className="font-medium">
-              {i + 1}. {s.title}
-            </span>
-            <span className="text-muted"> — {s.detail}</span>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-
 function Del({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="text-xs text-muted underline">
@@ -85,25 +55,11 @@ function MePage() {
   const { data, update, ready, clearAll } = usePersonal();
   const venueNames = VENUES.map((v) => v.name);
 
-  // Sauna session form
-  const [s, setS] = useState({
-    date: today(),
-    venue: venueNames[0] ?? "",
-    tempF: 125,
-    minutes: 15,
-    coolDown: true,
-  });
-  const sessionNudges = heatReminders(s, HEAT_CAP_MIN);
+  // Session form
+  const [s, setS] = useState({ date: today(), venue: venueNames[0] ?? "" });
 
-  // IR panel test form
-  const [p, setP] = useState({
-    date: today(),
-    device: HOME_KIT.items[0]?.name ?? "",
-    area: "Lower back",
-    setting: "Lowest",
-    minutes: 10,
-    skinCheck: true,
-  });
+  // Device log form
+  const [p, setP] = useState({ date: today(), device: "", note: "" });
 
   // Planned + calendar
   const now = new Date();
@@ -111,7 +67,7 @@ function MePage() {
   const [plan, setPlan] = useState({
     date: today(),
     time: "09:00",
-    title: `Water + ${SECOND_LAYER.name}`,
+    title: "Session",
     venue: venueNames[0] ?? "",
   });
   const grid = useMemo(() => monthGrid(cal.y, cal.m), [cal]);
@@ -122,7 +78,7 @@ function MePage() {
   const [csvMsg, setCsvMsg] = useState("");
 
   // HSA
-  const [h, setH] = useState({ date: today(), amount: "", category: HSA_CATEGORIES[0] as string });
+  const [h, setH] = useState({ date: today(), amount: "", category: SPEND_CATEGORIES[0] as string });
   const year = now.getFullYear();
   const hsaTotal = hsaYearTotal(data.hsa, year);
   const hsaPct =
@@ -140,18 +96,18 @@ function MePage() {
         <p className="text-xs font-medium uppercase tracking-wide text-muted">
           Personal · 0.3 alpha
         </p>
-        <h1 className="font-display text-3xl leading-tight text-wood">My recovery</h1>
+        <h1 className="font-display text-3xl leading-tight text-wood">My sessions</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">
           A personal log. Everything stays in this browser on this device. Book through each venue’s
-          own site or app. Not medical advice.
+          own site or app.
         </p>
+        <HealthNotice compact className="mt-3" />
 
         <nav className="mt-4 flex flex-wrap gap-2 text-xs">
           {[
-            ["protocol", "Protocol"],
-            ["log", "Sauna log"],
+            ["log", "Log"],
             ["membership", "Membership"],
-            ["kit", "At-home kit"],
+            ["devices", "Devices"],
             ["calendar", "Calendar"],
             ["gear", "Gear"],
             ["hsa", "HSA"],
@@ -164,31 +120,7 @@ function MePage() {
           ))}
         </nav>
 
-        <Section id="protocol" title="Protocol">
-          <LayerCard layer={WATER_LAYER} n={1} />
-          <LayerCard layer={SECOND_LAYER} n={2} />
-          <div className={card}>
-            <p className="font-medium">Heat, gently</p>
-            <table className="mt-2 w-full text-sm">
-              <tbody>
-                {HEAT_LADDER.map((r) => (
-                  <tr key={r.stage} className="border-t border-border first:border-0">
-                    <td className="py-1.5 font-medium">{r.stage}</td>
-                    <td className="py-1.5">{r.range}</td>
-                    <td className="py-1.5 text-right text-muted">{r.minutes}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <ul className="mt-2 list-disc pl-5 text-xs leading-relaxed text-muted">
-              {GUARDRAILS.map((g) => (
-                <li key={g}>{g}</li>
-              ))}
-            </ul>
-          </div>
-        </Section>
-
-        <Section id="log" title="Sauna session log">
+        <Section id="log" title="Session log">
           <div className={cn(card, "grid grid-cols-2 gap-2")}>
             <label className="text-xs text-muted">
               Date
@@ -211,37 +143,6 @@ function MePage() {
                 ))}
               </select>
             </label>
-            <label className="text-xs text-muted">
-              Room temp (°F)
-              <input
-                type="number"
-                inputMode="numeric"
-                className={field}
-                value={s.tempF}
-                onChange={(e) => setS({ ...s, tempF: Number(e.target.value) })}
-              />
-            </label>
-            <label className="text-xs text-muted">
-              Minutes
-              <input
-                type="number"
-                inputMode="numeric"
-                className={field}
-                value={s.minutes}
-                onChange={(e) => setS({ ...s, minutes: Number(e.target.value) })}
-              />
-            </label>
-            <label className="col-span-2 flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={s.coolDown}
-                onChange={(e) => setS({ ...s, coolDown: e.target.checked })}
-              />{" "}
-              Cool-down done
-            </label>
-            {sessionNudges.length ? (
-              <p className="col-span-2 text-xs text-muted">{sessionNudges.join(" ")}</p>
-            ) : null}
             <Button
               className="col-span-2"
               onClick={() =>
@@ -251,16 +152,10 @@ function MePage() {
               Log session
             </Button>
           </div>
-          {needsRestDay(data.sessions) ? (
-            <p className="text-xs text-muted">
-              Back-to-back heat days logged — a rest day might feel good next.
-            </p>
-          ) : null}
           {data.sessions.map((r) => (
             <div key={r.id} className={cn(card, "flex items-center justify-between text-sm")}>
               <span>
-                {r.date} · {r.venue} · {r.tempF}°F · {r.minutes} min
-                {r.coolDown ? " · cooled down" : ""}
+                {r.date} · {r.venue}
               </span>
               <Del
                 onClick={() =>
@@ -322,33 +217,17 @@ function MePage() {
               </ul>
             ) : null}
             <p className="col-span-2 text-xs text-muted">
-              Visits come from the sauna log entries at this venue.
+              Visits come from the session log entries at this venue.
             </p>
           </div>
         </Section>
 
-        <Section id="kit" title="At-home kit">
-          <div className={card}>
-            <ul className="text-sm">
-              {HOME_KIT.items.map((i) => (
-                <li key={i.name}>
-                  <span className="font-medium">{i.name}</span>{" "}
-                  <span className="text-muted">· {i.model}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-2 text-xs font-medium">Small-area routine</p>
-            <ol className="list-decimal pl-5 text-xs leading-relaxed text-muted">
-              {HOME_KIT.routine.map((r) => (
-                <li key={r}>{r}</li>
-              ))}
-            </ol>
-            <p className="mt-2 rounded-xl bg-surface-2 px-3 py-2 text-xs font-medium">
-              {HOME_KIT.notice} {HOME_KIT.manualFirst}
-            </p>
-          </div>
+        <Section id="devices" title="Devices">
           <div className={cn(card, "grid grid-cols-2 gap-2")}>
-            <p className="col-span-2 font-medium">Panel test log</p>
+            <p className="col-span-2 text-xs text-muted">
+              A note of when you used a device you own. Follow the manufacturer’s manual and safety
+              instructions, and ask a professional if unsure.
+            </p>
             <label className="text-xs text-muted">
               Date
               <input
@@ -360,69 +239,44 @@ function MePage() {
             </label>
             <label className="text-xs text-muted">
               Device
-              <select
+              <input
                 className={field}
                 value={p.device}
                 onChange={(e) => setP({ ...p, device: e.target.value })}
-              >
-                {HOME_KIT.items.map((i) => (
-                  <option key={i.name}>{i.name}</option>
-                ))}
-              </select>
-            </label>
-            <label className="text-xs text-muted">
-              Area
-              <input
-                className={field}
-                value={p.area}
-                onChange={(e) => setP({ ...p, area: e.target.value })}
               />
             </label>
-            <label className="text-xs text-muted">
-              Setting
+            <label className="col-span-2 text-xs text-muted">
+              Note
               <input
                 className={field}
-                value={p.setting}
-                onChange={(e) => setP({ ...p, setting: e.target.value })}
+                value={p.note}
+                onChange={(e) => setP({ ...p, note: e.target.value })}
               />
-            </label>
-            <label className="text-xs text-muted">
-              Timer (min)
-              <input
-                type="number"
-                inputMode="numeric"
-                className={field}
-                value={p.minutes}
-                onChange={(e) => setP({ ...p, minutes: Number(e.target.value) })}
-              />
-            </label>
-            <label className="flex items-end gap-2 pb-3 text-sm">
-              <input
-                type="checkbox"
-                checked={p.skinCheck}
-                onChange={(e) => setP({ ...p, skinCheck: e.target.checked })}
-              />{" "}
-              Skin check done
             </label>
             <Button
               className="col-span-2"
               variant="sage"
-              onClick={() =>
-                update((d) => ({ ...d, panelTests: [{ id: uid(), ...p }, ...d.panelTests] }))
-              }
+              disabled={!p.device.trim()}
+              onClick={() => {
+                update((d) => ({
+                  ...d,
+                  devices: [{ id: uid(), ...p, device: p.device.trim() }, ...d.devices],
+                }));
+                setP({ ...p, note: "" });
+              }}
             >
-              Log panel test
+              Add to log
             </Button>
           </div>
-          {data.panelTests.map((r) => (
+          {data.devices.map((r) => (
             <div key={r.id} className={cn(card, "flex items-center justify-between text-sm")}>
               <span>
-                {r.date} · {r.device} · {r.area} · {r.setting} · {r.minutes} min
-                {r.skinCheck ? " · skin checked" : ""}
+                {r.date} · {r.device}
+                {r.note ? ` · ${r.note}` : ""}
               </span>
               <Del
                 onClick={() =>
-                  update((d) => ({ ...d, panelTests: d.panelTests.filter((x) => x.id !== r.id) }))
+                  update((d) => ({ ...d, devices: d.devices.filter((x) => x.id !== r.id) }))
                 }
               />
             </div>
@@ -569,7 +423,7 @@ function MePage() {
                 className={field}
                 value={g.name}
                 onChange={(e) => setG({ ...g, name: e.target.value })}
-                placeholder="e.g. infrared back pad"
+                placeholder="Item name"
               />
             </label>
             <label className="text-xs text-muted">
@@ -620,7 +474,7 @@ function MePage() {
                 className="mt-1 h-24 w-full rounded-xl bg-surface p-3 text-xs shadow-[var(--shadow-border)]"
                 value={csv}
                 onChange={(e) => setCsv(e.target.value)}
-                placeholder={'Order Date,Title,Item Total\n2026-03-02,"Infrared back pad",89.99'}
+                placeholder={'Order Date,Title,Item Total\n2026-03-02,"Towel set",24.99'}
               />
             </label>
             <Button
@@ -661,19 +515,22 @@ function MePage() {
         <Section id="hsa" title={`HSA spend · ${year}`}>
           <div className={cn(card, "grid grid-cols-2 gap-2")}>
             <p className="col-span-2 text-sm">
-              <b>{money(hsaTotal)}</b> of {money(data.hsaTarget)} this year
+              <b>{money(hsaTotal)}</b>
+              {data.hsaTarget > 0 ? ` of ${money(data.hsaTarget)}` : ""} this year
             </p>
-            <div className="col-span-2 h-2 overflow-hidden rounded-full bg-surface-2">
-              <div className="h-full bg-sage" style={{ width: `${hsaPct}%` }} />
-            </div>
+            {data.hsaTarget > 0 ? (
+              <div className="col-span-2 h-2 overflow-hidden rounded-full bg-surface-2">
+                <div className="h-full bg-sage" style={{ width: `${hsaPct}%` }} />
+              </div>
+            ) : null}
             <label className="text-xs text-muted">
-              Yearly target ($)
+              Yearly target ($, optional)
               <input
                 type="number"
                 inputMode="decimal"
                 className={field}
-                value={data.hsaTarget}
-                onChange={(e) => update((d) => ({ ...d, hsaTarget: Number(e.target.value) }))}
+                value={data.hsaTarget || ""}
+                onChange={(e) => update((d) => ({ ...d, hsaTarget: Number(e.target.value) || 0 }))}
               />
             </label>
             <label className="text-xs text-muted">
@@ -702,7 +559,7 @@ function MePage() {
                 value={h.category}
                 onChange={(e) => setH({ ...h, category: e.target.value })}
               >
-                {HSA_CATEGORIES.map((c) => (
+                {SPEND_CATEGORIES.map((c) => (
                   <option key={c}>{c}</option>
                 ))}
               </select>
@@ -725,7 +582,8 @@ function MePage() {
               Add spend
             </Button>
             <p className="col-span-2 text-xs text-muted">
-              Amounts, dates, and categories only. Check eligibility with your plan.
+              Amounts, dates, and categories only. Wander does not decide what is eligible; ask your
+              plan administrator or a tax professional.
             </p>
           </div>
           {data.hsa.map((r) => (

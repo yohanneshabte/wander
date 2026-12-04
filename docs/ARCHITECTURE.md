@@ -13,8 +13,8 @@ with Google / X / email.
    bathhouse) and SoliVana (already-online control). Hours, rates, rooms.
 3. **Search catalog** (`src/lib/market/search.ts`) — client-side, works
    offline. Filters the 100-mile prospect list by tag, query, and distance.
-4. **Evidence** (`src/lib/evidence/`) — modality → outcome claims with grades
-   A–E. Chat may only cite seeded claims.
+4. **Health notice** (`src/lib/health-notice.ts`) — the one warning shown to
+   readers. No claims are hosted; see [HEALTH.md](HEALTH.md).
 5. **Tenancy** — `bookings.site_id` + `profiles.store_id`. Store role can only
    read/write its listing. Staff sees Watercourse. Owner sees all.
 
@@ -34,7 +34,7 @@ env (`WANDER_*`) so a public fork does not ship a live owner password.
 - `/insights` revenue sliders + Circle membership sim
 - `/manage` store portal
 - `/admin` owner only, no public link
-- `/guide` + `/service/$slug` benefits + HSA notes
+- `/guide` + `/service/$slug` health notice + link to the provider's own page
 - `/try` print QR card (static grok.me URL)
 
 ## Pricing (Watercourse-shaped)
