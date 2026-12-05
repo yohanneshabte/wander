@@ -20,7 +20,8 @@
     "check:auth": "node scripts/check-auth-invariant.mjs",
     "test": "node scripts/run-tests.mjs",
     "test:scripts": "node --test 'scripts/**/*.test.mjs'",
-    "test:unit": "node --experimental-strip-types --test src/lib/app-data/app-data.test.ts src/lib/app-data/readiness-schedule.test.ts src/lib/auth/gate-identity.test.ts src/lib/auth/sign-in-gate.test.ts src/lib/personal/calc.test.ts src/lib/personal/store.test.ts",
+    "test:unit": "node --experimental-strip-types --test src/lib/app-data/app-data.test.ts src/lib/app-data/readiness-schedule.test.ts src/lib/auth/gate-identity.test.ts src/lib/auth/sign-in-gate.test.ts src/lib/personal/calc.test.ts src/lib/personal/store.test.ts src/lib/health-notice.test.ts src/lib/demo-codes.test.ts",
+    "test:e2e": "node --test e2e/smoke.test.mjs",
     "lint": "eslint .",
     "format": "prettier --write ."
   },
@@ -82,8 +83,8 @@
   "devDependencies": {
     "@eslint/js": "^9.20.0",
     "@types/node": "^22.16.5",
-    "@types/papaparse": "^5.5.2",
     "@types/pg": "^8.11.10",
+    "@types/papaparse": "^5.5.2",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",

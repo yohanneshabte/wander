@@ -92,10 +92,10 @@ function AccountBody() {
       )}
 
       <h2 className="mt-8 text-xs font-medium uppercase tracking-wide text-muted">
-        Health goals
+        Interests
       </h2>
       <p className="mt-1 text-sm text-muted">
-        Rank gyms and soaks around you. One account, several houses.
+        Rank places around you by the kind of service. One account, several houses.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         {GOAL_OPTIONS.map((g) => {
@@ -115,9 +115,9 @@ function AccountBody() {
                 void saveGoals({ data: [...next] })
                   .then(() => {
                     refreshSpa();
-                    toast("Goals saved.");
+                    toast("Interests saved.");
                   })
-                  .catch(() => toast("Could not save goals"));
+                  .catch(() => toast("Could not save interests"));
               }}
             >
               {g.name}

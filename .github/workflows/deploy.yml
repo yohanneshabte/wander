@@ -1,0 +1,57 @@
+name: Deploy (Netlify)
+
+# Needs repo secrets NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID.
+# Without them the job skips; nothing is deployed and no secret is echoed.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Least privilege. Never switch to pull_request_target: it would expose
+# secrets to code from forks.
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Secrets live in GitHub Environments (preview / production), not repo-wide.
+    # Add required reviewers on `production`. See docs/DEPLOY.md.
+    environment:
+      name: ${{ github.event_name == 'push' && 'production' || 'preview' }}
+      url: ${{ github.event_name == 'push' && 'https://wanderbtw.live' || '' }}
+    env:
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+      NITRO_PRESET: netlify
+    steps:
+      - name: Check secrets
+        id: gate
+        run: |
+          if [ -n "$NETLIFY_AUTH_TOKEN" ] && [ -n "$NETLIFY_SITE_ID" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.ok == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.ok == 'true'
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+        if: steps.gate.outputs.ok == 'true'
+      - run: npm run build
+        if: steps.gate.outputs.ok == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      # Preview for PRs, production (wanderbtw.live) for pushes to main.
+      - name: Deploy preview
+        if: steps.gate.outputs.ok == 'true' && github.event_name == 'pull_request'
+        run: npx --yes netlify-cli deploy --dir=dist --functions=.netlify/functions-internal --alias=pr-${{ github.event.number }}
+      - name: Deploy production
+        if: steps.gate.outputs.ok == 'true' && github.event_name == 'push'
+        run: npx --yes netlify-cli deploy --prod --dir=dist --functions=.netlify/functions-internal

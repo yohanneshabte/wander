@@ -17,3 +17,39 @@ coverage/
 artifacts/
 screenshots/
 attachments/
+
+# secrets and keys (only .env.example is tracked)
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+service-account*.json
+.netlify/
+.vercel/
+.output/
+.nitro/
+
+# user and database data: never commit
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.sql.gz
+*.bak
+backups/
+pgdata/
+.data/
+exports/
+*visits*.json
+wander-plan.ics
+
+# logs, tooling output, test artifacts
+*.log
+.grok/preview.log
+playwright-report/
+test-results/
+coverage/
+.DS_Store

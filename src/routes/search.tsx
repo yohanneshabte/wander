@@ -1,15 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Search as SearchIcon, Sparkle } from "lucide-react";
 import { Shell } from "@/components/shell";
 import { TagChip } from "@/components/tag-chip";
-import { HealthFollow } from "@/components/health-follow";
+import { HealthNotice } from "@/components/health-notice";
 import { searchPlaces, RADIUS_MI } from "@/lib/market/search";
 import { VISUAL_TAGS, type TagKey } from "@/lib/market/tags";
 import { KIND_LABEL } from "@/lib/directory/prospects";
 import { ANCHORS } from "@/lib/directory/geo";
 import { formatMoney, cn } from "@/lib/utils";
-import { readGoals } from "@/lib/market/goals-local";
 
 type Search = { q?: string; tag?: string };
 
@@ -26,16 +25,8 @@ function SearchPage() {
   const navigate = Route.useNavigate();
   const [draft, setDraft] = useState(nav.q ?? "");
   const [anchor, setAnchor] = useState<keyof typeof ANCHORS>("sanLeandro");
-  const [goals, setGoals] = useState<string[]>([]);
   const tag = nav.tag ?? "";
   const q = nav.q ?? "";
-
-  useEffect(() => {
-    const on = () => setGoals(readGoals());
-    on();
-    window.addEventListener("wander-goals", on);
-    return () => window.removeEventListener("wander-goals", on);
-  }, []);
 
   const hits = useMemo(
     () =>
@@ -44,9 +35,8 @@ function SearchPage() {
         tag,
         anchor,
         radius: RADIUS_MI,
-        goals,
       }),
-    [q, tag, anchor, goals.join(",")],
+    [q, tag, anchor],
   );
 
   function commit(next: Search) {
@@ -115,9 +105,7 @@ function SearchPage() {
           ))}
         </div>
 
-        <div className="mt-6">
-          <HealthFollow active={tag} onPick={(key) => commit({ q, tag: key })} />
-        </div>
+        <HealthNotice compact className="mt-5" />
 
         <p className="mt-5 text-xs text-muted">
           {hits.length} places within {RADIUS_MI} miles

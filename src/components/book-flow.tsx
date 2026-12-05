@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { SquarePay } from "@/components/square-pay";
+import { HealthNotice } from "@/components/health-notice";
 import {
   amenityLabel,
   DAY_CUTOFF_MIN,
@@ -1168,6 +1169,8 @@ function ConfirmStep({
         {quote.tier.waiveLate ? " (waived on House Circle)" : ""}.
       </p>
 
+      <HealthNotice compact className="mt-4" />
+
       <div className="mt-5 rounded-3xl bg-wood px-5 py-4 text-wood-fg">
         <p className="text-xs uppercase tracking-wide opacity-70">
           {quote.covered
@@ -1312,7 +1315,7 @@ function MenuBoard({ houseKey }: { houseKey: string }) {
                 {s.durationMin ? `${s.durationMin} min · ` : ""}
                 {s.blurb}
               </p>
-              <p className="mt-1 text-xs text-sage">Benefits & HSA notes</p>
+              <p className="mt-1 text-xs text-sage">Details and provider&rsquo;s own page</p>
             </Link>
           </li>
         ))}

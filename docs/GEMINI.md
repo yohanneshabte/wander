@@ -11,7 +11,7 @@ Useful files on that branch (not on `main`):
 - `src/lib/config.ts`, `src/lib/seed.ts` — rooms/rates seed
 
 **`main` (this Grok tree) is ahead:** occupancy engine with 15-min buffer +
-75% cap, Search, auth, multi-house, evidence, store partition.
+75% cap, Search, auth, multi-house, health notice, store partition.
 
 ## Keep main ahead
 

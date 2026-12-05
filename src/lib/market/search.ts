@@ -16,7 +16,6 @@ export type SearchQuery = {
   maxPrice?: number;
   anchor?: keyof typeof ANCHORS;
   radius?: number;
-  goals?: string[];
 };
 
 export function searchPlaces(opts: SearchQuery = {}): PlaceHit[] {
@@ -35,17 +34,8 @@ export function searchPlaces(opts: SearchQuery = {}): PlaceHit[] {
       `${p.name} ${p.city} ${p.kind} ${p.tags.join(" ")} ${p.pitch}`.toLowerCase().includes(q),
     );
   }
-  if (opts.goals?.length) {
-    const g = opts.goals;
-    rows.sort((a, b) => score(b, g) - score(a, g) || a.dist - b.dist);
-  } else {
-    rows.sort((a, b) => a.dist - b.dist);
-  }
+  rows.sort((a, b) => a.dist - b.dist);
   return rows;
-}
-
-function score(p: PlaceHit, goals: string[]) {
-  return goals.reduce((n, g) => n + (placeMatchesTag(p, g) ? 2 : 0), 0);
 }
 
 export function placeById(id: string) {

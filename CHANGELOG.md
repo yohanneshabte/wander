@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+Health-claims trim. Wander now hosts no health claims and points readers to
+the provider and to qualified professionals. Policy: [docs/HEALTH.md](docs/HEALTH.md).
+
+- Added a single health notice (`src/lib/health-notice.ts`) shown on `/guide`,
+  `/service/$slug`, `/me`, `/search`, and the booking confirm step.
+- Removed graded claims, reimbursement and regulatory notes, outcome tags, the
+  AI benefits chat, weekly health rings, and `src/lib/evidence/`.
+- `/guide` and `/service/$slug` now show the notice and link to the provider's
+  own page.
+- `/me`: removed the protocol section, heat ladder, guardrails, nudges, and
+  at-home routine. The session log is date and venue; devices are a free-text
+  log; the spend tracker has no default target and does not decide eligibility.
+- Neutralized catalog, directory, and tag copy; renamed outcome-style goals to
+  plain interests.
+- Migration `0008_drop_evidence.sql` drops the old evidence tables.
+
 ## 0.3.0-alpha
 
 Personal-use alpha. A client-side dashboard at `/me` for the owner only — not
