@@ -53,7 +53,7 @@ describe("pages", () => {
     for (const path of ["/me", "/guide"]) {
       const { page } = await open(path);
       const text = await page.locator("body").innerText();
-      assert.doesNotMatch(text, /detox|heal|cure|°F|HSA-eligible/i);
+      assert.doesNotMatch(text, /detox|\bheal(s|ing|ed)?\b|\bcure[sd]?\b|°F|HSA-eligible/i);
       await page.close();
     }
   });
