@@ -4,6 +4,7 @@ import {
   buildIcs,
   costPerVisit,
   creditsLeft,
+  GearCsvParseError,
   hsaYearTotal,
   monthGrid,
   parseGearCsv,
@@ -97,6 +98,41 @@ describe("parseGearCsv", () => {
   it("returns no rows without a valid header and data row", () => {
     assert.deepEqual(parseGearCsv("nope"), []);
     assert.deepEqual(parseGearCsv("Order Date,Title\n"), []);
+  });
+
+  it("supports multiline quoted values and rejects malformed CSV", () => {
+    const rows = parseGearCsv('Title,Item Total\n"First line\nSecond line",12');
+    assert.equal(rows[0].name, "First line\nSecond line");
+    assert.throws(() => parseGearCsv('Title,Item Total\n"unfinished,12'), GearCsvParseError);
+  });
+
+  it("supports BOMs, escaped quotes, multiline fields, and blank lines", () => {
+    assert.deepEqual(
+      parseGearCsv(
+        '\uFEFFOrder Date,Title,Item Total\r\n\r\n2026-03-02,"Pad ""Pro"",\r\nlarge","$1,234.50"\r\n',
+      ),
+      [{ name: 'Pad "Pro",\r\nlarge', date: "2026-03-02", price: 1234.5, source: "CSV" }],
+    );
+  });
+
+  it("prioritizes exact and substring matches for dates and item prices", () => {
+    assert.deepEqual(
+      parseGearCsv(
+        "Shipment Date,Item Subtotal,Order Total,Order Date,Title,Item Total,Unit Price\n" +
+          "2026-03-05,12,100,2026-03-02,Pad,20,10",
+      ),
+      [{ name: "Pad", date: "2026-03-02", price: 20, source: "CSV" }],
+    );
+    assert.deepEqual(parseGearCsv("Order Total,Unit Price,Title\n100,10,Pad"), [
+      { name: "Pad", date: "", price: 10, source: "CSV" },
+    ]);
+    assert.deepEqual(
+      parseGearCsv(
+        "Shipment Date,Purchase Order Date,Order Total USD,Item Total USD,Title\n" +
+          "2026-03-05,2026-03-02,100,20,Pad",
+      ),
+      [{ name: "Pad", date: "2026-03-02", price: 20, source: "CSV" }],
+    );
   });
 });
 

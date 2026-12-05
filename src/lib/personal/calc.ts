@@ -1,5 +1,7 @@
 /** Pure helpers for the personal dashboard (testable, no DOM). */
 
+import Papa from "papaparse";
+
 export type SaunaSession = {
   id: string;
   date: string; // YYYY-MM-DD
@@ -51,44 +53,53 @@ export function hsaYearTotal(rows: HsaSpend[], year: number) {
     .reduce((sum, r) => sum + (Number.isFinite(r.amount) ? r.amount : 0), 0);
 }
 
-function splitCsvLine(line: string) {
-  const out: string[] = [];
-  let cur = "";
-  let q = false;
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
-    if (c === '"') {
-      if (q && line[i + 1] === '"') {
-        cur += '"';
-        i++;
-      } else q = !q;
-    } else if (c === "," && !q) {
-      out.push(cur);
-      cur = "";
-    } else cur += c;
-  }
-  out.push(cur);
-  return out.map((s) => s.trim());
-}
-
 function toIsoDate(raw: string) {
   const t = Date.parse(raw);
   if (Number.isNaN(t)) return raw.slice(0, 10);
   return new Date(t).toISOString().slice(0, 10);
 }
 
+export class GearCsvParseError extends Error {}
+
 /** Parse a pasted order CSV. Needs a header row with a name, title, or item column. */
 export function parseGearCsv(text: string): Omit<Gear, "id">[] {
-  const lines = text.split(/\r?\n/).filter((l) => l.trim());
-  if (lines.length < 2) return [];
-  const head = splitCsvLine(lines[0]).map((h) => h.toLowerCase());
-  const find = (...keys: string[]) => head.findIndex((h) => keys.some((k) => h.includes(k)));
-  const iName = find("product name", "title", "item", "name");
+  const parsed = Papa.parse<string[]>(text, {
+    delimiter: ",",
+    skipEmptyLines: "greedy",
+    transform: (value) => value.trim(),
+  });
+  if (parsed.errors.length) throw new GearCsvParseError(parsed.errors[0].message);
+  const [header, ...rows] = parsed.data;
+  if (!header || !rows.length) return [];
+  const head = header.map((h) => h.toLowerCase());
+  const find = (...keys: string[]) => {
+    for (const key of keys) {
+      const index = head.indexOf(key);
+      if (index >= 0) return index;
+    }
+    for (const key of keys) {
+      const index = head.findIndex((h) => h.includes(key));
+      if (index >= 0) return index;
+    }
+    return -1;
+  };
+  const iName = head.findIndex((h) =>
+    ["product name", "product title", "title", "item name", "item title", "item", "name"].includes(
+      h,
+    ),
+  );
   const iDate = find("order date", "date");
-  const iPrice = find("total owed", "item total", "unit price", "price", "total", "amount");
+  const iPrice = find(
+    "item total",
+    "unit price",
+    "price",
+    "total owed",
+    "order total",
+    "total",
+    "amount",
+  );
   if (iName < 0) return [];
-  return lines.slice(1).flatMap((line) => {
-    const cols = splitCsvLine(line);
+  return rows.flatMap((cols) => {
     const name = cols[iName];
     if (!name) return [];
     const price = iPrice >= 0 ? Number((cols[iPrice] || "").replace(/[^0-9.]/g, "")) : 0;

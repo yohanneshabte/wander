@@ -30,11 +30,11 @@ export type Prospect = {
 /** Hidden prospect dump. Public pages never list these unless owner unlocks. */
 export const PROSPECTS: Prospect[] = [
   // East Bay — bath / float / sauna / gym
-  p("piedmont-springs", "Piedmont Springs", "east", "Oakland", "4024 Piedmont Ave, Oakland, CA 94611", 37.8244, -122.2543, "bathhouse", ["sauna", "soak", "massage"], "phone", "510-655-5585", "https://www.piedmontsprings.com", "Japanese-style soak. Desk-heavy. Same shape as Watercourse."),
+  p("store-3", "Piedmont Springs", "east", "Oakland", "Oakland, CA", 37.8244, -122.2543, "bathhouse", ["sauna", "soak", "massage"], "phone", "", "https://www.piedmontsprings.com", "Japanese-style soak. Desk-heavy. Same shape as Watercourse."),
   p("temescal-float", "Temescal Wellness", "east", "Oakland", "344 40th St, Oakland, CA 94609", 37.8289, -122.2586, "float_lab", ["float", "rest"], "weak_web", "510-423-8772", "https://temescalwellness.com", "East Bay float rooms. Online is thin vs the tanks."),
   p("kume-float", "Kume Float & Cryo", "east", "Oakland", "5808 College Ave, Oakland, CA 94618", 37.8465, -122.2522, "float_lab", ["float", "cryo", "infrared", "compression"], "weak_web", "", "https://kumefloat.com", "Rockridge recovery stack. Circuit booking is the gap."),
   p("reboot-oakland", "Reboot Float East Bay", "east", "Oakland", "6239 College Ave, Oakland, CA 94618", 37.8508, -122.2525, "float_lab", ["float", "cryo", "infrared", "contrast"], "app", "", "https://www.rebootfloatspa.com", "Has a booker. Still a like-for-like recovery demo."),
-  p("perspire-wc", "Perspire Sauna Studio Walnut Creek", "east", "Walnut Creek", "Walnut Creek, CA", 37.9101, -122.0652, "sauna_studio", ["infrared", "redlight", "halo", "membership"], "app", "", "https://www.perspiresaunastudio.com", "Membership infrared. The model Watercourse could steal for weekday mornings."),
+  p("store-1", "Perspire Sauna Studio Walnut Creek", "east", "Walnut Creek", "Walnut Creek, CA", 37.9101, -122.0652, "sauna_studio", ["infrared", "redlight", "halo", "membership"], "app", "", "https://www.perspiresaunastudio.com", "Membership infrared. The model Watercourse could steal for weekday mornings."),
   p("perspire-berkeley", "Perspire Sauna Studio Berkeley", "east", "Berkeley", "Berkeley, CA", 37.8715, -122.2730, "sauna_studio", ["infrared", "redlight", "membership"], "app", "", "https://www.perspiresaunastudio.com", "Same circuit, different zip. Good for multi-house."),
   p("combine-oak", "The Combine", "east", "Oakland", "Oakland, CA", 37.8044, -122.2712, "gym", ["gym", "coaching", "recovery"], "weak_web", "", "", "Readers-choice gym. Classes yes, recovery add-ons still phone-y."),
   p("bft-rockridge", "BFT Rockridge", "east", "Oakland", "Rockridge, Oakland, CA", 37.844, -122.251, "gym", ["hiit", "classes"], "app", "", "", "Class app exists. Recovery / sauna still a bolt-on pitch."),
@@ -64,8 +64,8 @@ export const PROSPECTS: Prospect[] = [
   p("reboot-marina", "Reboot Float Marina", "west", "San Francisco", "Marina, San Francisco, CA", 37.802, -122.436, "float_lab", ["float", "cryo"], "app", "", "https://www.rebootfloatspa.com", "Second SF node. Multi-house calendar."),
   p("biohackr-sf", "Biohackr Health San Francisco", "west", "San Francisco", "San Francisco, CA", 37.784, -122.4, "biotech", ["labs", "hormones", "iv"], "weak_web", "", "https://www.biohackr.health", "Clinician-led. Check the provider's own site."),
   p("biohackr-pa", "Biohackr Health Palo Alto", "west", "Palo Alto", "Palo Alto, CA", 37.4419, -122.143, "biotech", ["labs", "hormones"], "weak_web", "", "https://www.biohackr.health", "Peninsula clinic. Scheduling is the boring win."),
-  p("watercourse-ref", "Watercourse Way", "west", "Palo Alto", "165 Channing Ave, Palo Alto, CA 94301", 37.443, -122.143, "bathhouse", ["soak", "sauna", "massage", "plunge"], "phone", "650-462-2000", "https://watercourseway.com", "The live demo house. Phone for tubs."),
-  p("solivana-ref", "SoliVana Wellness", "west", "Redwood City", "1922 El Camino Real, Redwood City, CA 94063", 37.482, -122.228, "float_lab", ["float", "contrast", "pemf", "halo"], "app", "650-564-4325", "https://solivana.com", "Already online. Control case for the pitch."),
+  p("watercourse-ref", "Watercourse Way", "west", "Palo Alto", "Palo Alto, CA", 37.443, -122.143, "bathhouse", ["soak", "sauna", "massage", "plunge"], "phone", "", "https://watercourseway.com", "The live demo house. Phone for tubs."),
+  p("solivana-ref", "SoliVana Wellness", "west", "Redwood City", "Redwood City, CA", 37.482, -122.228, "float_lab", ["float", "contrast", "pemf", "halo"], "app", "", "https://solivana.com", "Already online. Control case for the pitch."),
   p("pause-pen", "Peninsula sauna studio", "west", "San Mateo", "San Mateo, CA", 37.563, -122.325, "sauna_studio", ["infrared", "plunge"], "phone", "", "", "Private cabins. Spreadsheet calendar."),
   p("equinox-sf", "Equinox San Francisco", "west", "San Francisco", "San Francisco, CA", 37.789, -122.401, "gym", ["gym", "spa", "sauna"], "app", "", "", "Has an app. Use as the high-tech bar."),
   p("third-space", "High-end SF recovery club", "west", "San Francisco", "San Francisco, CA", 37.791, -122.4, "gym", ["gym", "contrast", "redlight"], "app", "", "", "Contrast + lift. Guest day-pass is the hole."),
@@ -82,7 +82,7 @@ export const PROSPECTS: Prospect[] = [
 
   // South Bay
   p("bay-spa-sc", "Bay Spa Santa Clara", "south", "Santa Clara", "El Camino Real, Santa Clara, CA", 37.3524, -121.9805, "korean_spa", ["sauna", "scrub", "plunge", "salt"], "walkin", "", "", "24k sq ft jimjilbang. Day pass. Occupancy is the whole business."),
-  p("bms-sc", "BMS Wellness", "south", "Santa Clara", "505 Chapman Ct, Santa Clara, CA 95050", 37.3539, -121.9582, "biotech", ["sauna", "plunge", "redlight", "pemf", "hbot", "membership"], "weak_web", "669-225-6631", "https://bmswellnessca.com", "Gym with membership. Slots still human."),
+  p("store-2", "BMS Wellness", "south", "Santa Clara", "Santa Clara, CA", 37.3539, -121.9582, "biotech", ["sauna", "plunge", "redlight", "pemf", "hbot", "membership"], "weak_web", "", "https://bmswellnessca.com", "Gym with membership. Slots still human."),
   p("pause-south", "Pause South Bay", "south", "San Jose", "South Bay, CA", 37.338, -121.886, "sauna_studio", ["infrared", "plunge"], "phone", "", "", "Cabin sauna + plunge. Thin booking."),
   p("sj-korean", "San Jose Korea-town spa", "south", "San Jose", "San Jose, CA", 37.32, -121.86, "korean_spa", ["sauna", "scrub"], "walkin", "", "", "Walk-in scrub tickets."),
   p("cupertino-gym", "Cupertino independent gym", "south", "Cupertino", "Cupertino, CA", 37.323, -122.032, "gym", ["gym", "sauna"], "phone", "", "", "Apple-adjacent lunch rush. No guest app."),

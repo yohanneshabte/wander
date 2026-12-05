@@ -250,8 +250,8 @@ export const claimDesk = createServerFn({ method: "POST" })
   .validator((code: string) => code.trim().toLowerCase())
   .middleware([authMiddleware])
   .handler(async ({ context, data: code }) => {
-    const DESK = codeFromEnv("WANDER_DESK_CODE", "channing");
-    const OWNER = codeFromEnv("WANDER_OWNER_CODE", "lotus");
+    const DESK = codeFromEnv("WANDER_DESK_CODE", "desk-a");
+    const OWNER = codeFromEnv("WANDER_OWNER_CODE", "desk-b");
     if (!code || (code !== DESK && code !== OWNER)) {
       throw new Error("That desk code did not match.");
     }

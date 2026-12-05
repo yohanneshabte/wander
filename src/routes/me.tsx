@@ -1,5 +1,5 @@
 /** Personal 0.3 alpha dashboard: plain logs and bookkeeping, all kept on this device. No health guidance (docs/HEALTH.md). */
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Shell } from "@/components/shell";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import {
   buildIcs,
   costPerVisit,
   creditsLeft,
+  GearCsvParseError,
   hsaYearTotal,
   monthGrid,
   monthKey,
@@ -19,7 +20,7 @@ import {
 import { downloadText, usePersonal } from "@/lib/personal/store";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/me")({ component: MePage });
+export const Route = createFileRoute("/me")({ ssr: false, component: MePage });
 
 const today = () => new Date().toLocaleDateString("en-CA");
 const money = (n: number) => `$${n.toFixed(2)}`;
@@ -52,7 +53,11 @@ function Del({ onClick }: { onClick: () => void }) {
 }
 
 function MePage() {
-  const { data, update, ready, clearAll } = usePersonal();
+  const { data, update, status, persistenceError, saveNow, exportBackup, importBackup, clearAll } =
+    usePersonal();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [importMode, setImportMode] = useState<"merge" | "replace">("merge");
+  const [dataMsg, setDataMsg] = useState("");
   const venueNames = VENUES.map((v) => v.name);
 
   // Session form
@@ -78,7 +83,11 @@ function MePage() {
   const [csvMsg, setCsvMsg] = useState("");
 
   // HSA
-  const [h, setH] = useState({ date: today(), amount: "", category: SPEND_CATEGORIES[0] as string });
+  const [h, setH] = useState({
+    date: today(),
+    amount: "",
+    category: SPEND_CATEGORIES[0] as string,
+  });
   const year = now.getFullYear();
   const hsaTotal = hsaYearTotal(data.hsa, year);
   const hsaPct =
@@ -482,7 +491,15 @@ function MePage() {
               variant="outline"
               disabled={!csv.trim()}
               onClick={() => {
-                const rows = parseGearCsv(csv);
+                let rows;
+                try {
+                  rows = parseGearCsv(csv);
+                } catch (error) {
+                  setCsvMsg(
+                    error instanceof GearCsvParseError ? error.message : "Could not parse CSV.",
+                  );
+                  return;
+                }
                 update((d) => ({
                   ...d,
                   gear: [...rows.map((r) => ({ id: uid(), ...r })), ...d.gear],
@@ -663,8 +680,80 @@ function MePage() {
         </Section>
 
         <div className="mt-8 flex flex-col gap-2">
+          <p role="status" className="text-xs text-muted">
+            {status === "loading"
+              ? "Loading…"
+              : persistenceError
+                ? `Unsaved — kept in memory only. ${persistenceError.message}`
+                : "Saved in this browser only. Nothing is sent to a server."}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                setDataMsg(
+                  saveNow()
+                    ? "Saved to browser storage."
+                    : "Could not save to browser storage — export a backup.",
+                )
+              }
+            >
+              Save now
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                downloadText("wander-personal-backup.json", exportBackup(), "application/json")
+              }
+            >
+              Export JSON
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => fileInputRef.current?.click()}>
+              Import JSON
+            </Button>
+            <select
+              aria-label="Import mode"
+              value={importMode}
+              onChange={(e) => setImportMode(e.target.value as "merge" | "replace")}
+              className="h-10 rounded-xl bg-surface-2 px-3 text-xs"
+            >
+              <option value="merge">Merge on import</option>
+              <option value="replace">Replace on import</option>
+            </select>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                try {
+                  const result = importBackup(await file.text(), importMode);
+                  setDataMsg(
+                    result.ok
+                      ? result.persisted
+                        ? `Imported ${result.itemCount} records.`
+                        : "Imported into memory, but browser storage could not save it."
+                      : result.error,
+                  );
+                } catch {
+                  setDataMsg("Could not read the backup file.");
+                }
+              }}
+            />
+          </div>
+          {dataMsg ? (
+            <p role="status" className="text-xs text-muted">
+              {dataMsg}
+            </p>
+          ) : null}
           <p className="text-xs text-muted">
-            {ready ? "Saved in this browser only. Nothing is sent to a server." : "Loading…"}
+            Sensitive identifiers in labels are redacted. Avoid saving personal data on a shared
+            browser.
           </p>
           <Button
             variant="ghost"
