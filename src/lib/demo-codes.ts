@@ -11,3 +11,8 @@ export function codeFromEnv(
   if (set) return set.toLowerCase();
   return env.NODE_ENV === "production" ? null : demoDefault.toLowerCase();
 }
+
+export function lookupOwnCode(codes: Record<string, string>, code: string): string | null {
+  const value = codes[code];
+  return Object.hasOwn(codes, code) && typeof value === "string" && value ? value : null;
+}

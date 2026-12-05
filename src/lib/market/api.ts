@@ -5,7 +5,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
-import { codeFromEnv } from "@/lib/demo-codes";
+import { codeFromEnv, lookupOwnCode } from "@/lib/demo-codes";
 import { LISTING_SEED, type ListingCard } from "./listings";
 import { KIND_MENU } from "@/lib/directory/prospects";
 import type { PlaceKind } from "@/lib/directory/prospects";
@@ -288,12 +288,8 @@ export const claimStore = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((code: string) => code.trim().toLowerCase())
   .handler(async ({ context, data: code }) => {
-    const listingId = STORE_CODES[code];
-    if (
-      !Object.hasOwn(STORE_CODES, code) ||
-      typeof listingId !== "string" ||
-      !listingId
-    ) {
+    const listingId = lookupOwnCode(STORE_CODES, code);
+    if (!listingId) {
       throw new Error("That store code did not match.");
     }
     const me = await profile(context.userId);
