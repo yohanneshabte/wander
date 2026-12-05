@@ -157,7 +157,12 @@ function redactToken(token: string): string {
   const core = token.slice(lead.length, token.length - trail.length);
   const lower = core.toLowerCase();
 
-  if (lower.startsWith("http://") || lower.startsWith("https://") || lower.startsWith("www.")) {
+  if (
+    lower.startsWith("http://") ||
+    lower.startsWith("https://") ||
+    lower.startsWith("www.") ||
+    /^[a-z0-9.-]+\.[a-z]{2,}(?:\/|$)/i.test(lower)
+  ) {
     return `${lead}[redacted-url]${trail}`;
   }
 
