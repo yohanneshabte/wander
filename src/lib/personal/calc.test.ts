@@ -139,6 +139,29 @@ describe("parseGearCsv", () => {
     );
   });
 
+  it("prefers exact order dates and item prices over earlier competing columns", () => {
+    assert.deepEqual(
+      parseGearCsv(
+        "Shipment Date,Item Subtotal,Order Total,Order Date,Title,Item Total,Unit Price\n" +
+          "2026-03-05,12,100,2026-03-02,Pad,20,10",
+      ),
+      [{ name: "Pad", date: "2026-03-02", price: 20, source: "CSV" }],
+    );
+    assert.deepEqual(parseGearCsv("Order Total,Unit Price,Title\n100,10,Pad"), [
+      { name: "Pad", date: "", price: 10, source: "CSV" },
+    ]);
+  });
+
+  it("falls back to prioritized substring matches when exact headers are absent", () => {
+    assert.deepEqual(
+      parseGearCsv(
+        "Shipment Date,Purchase Order Date,Order Total USD,Item Total USD,Title\n" +
+          "2026-03-05,2026-03-02,100,20,Pad",
+      ),
+      [{ name: "Pad", date: "2026-03-02", price: 20, source: "CSV" }],
+    );
+  });
+
   it("rejects malformed CSV rather than importing partial data", () => {
     assert.throws(() => parseGearCsv('Title\nValid\n"Unclosed'), GearCsvParseError);
   });

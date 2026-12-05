@@ -94,12 +94,30 @@ export function parseGearCsv(text: string): Omit<Gear, "id">[] {
   const [header, ...rows] = parsed.data;
   if (!header || !rows.length) return [];
   const head = header.map((h) => h.toLowerCase());
-  const find = (...keys: string[]) => head.findIndex((h) => keys.some((k) => h.includes(k)));
+  const find = (...keys: string[]) => {
+    for (const key of keys) {
+      const index = head.indexOf(key);
+      if (index >= 0) return index;
+    }
+    for (const key of keys) {
+      const index = head.findIndex((h) => h.includes(key));
+      if (index >= 0) return index;
+    }
+    return -1;
+  };
   const iName = head.findIndex((h) =>
     ["product name", "product title", "title", "item name", "item title", "item", "name"].includes(h),
   );
   const iDate = find("order date", "date");
-  const iPrice = find("total owed", "item total", "unit price", "price", "total", "amount");
+  const iPrice = find(
+    "item total",
+    "unit price",
+    "price",
+    "total owed",
+    "order total",
+    "total",
+    "amount",
+  );
   if (iName < 0) return [];
   return rows.flatMap((cols) => {
     const name = cols[iName];

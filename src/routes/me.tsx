@@ -84,16 +84,10 @@ function Del({ onClick }: { onClick: () => void }) {
 
 function MePage() {
   const { data, update, ready, clearAll } = usePersonal();
-  const venueNames = [
-    ...new Set(
-      [...VENUES.map((v) => v.name), data.membership.venueName.trim()].filter(Boolean),
-    ),
-  ];
-
   // Sauna session form
   const [s, setS] = useState({
     date: today(),
-    venue: venueNames[0] ?? "",
+    venue: VENUES[0]?.name ?? "",
     tempF: 125,
     minutes: 15,
     coolDown: true,
@@ -117,8 +111,15 @@ function MePage() {
     date: today(),
     time: "09:00",
     title: `Water + ${SECOND_LAYER.name}`,
-    venue: venueNames[0] ?? "",
+    venue: VENUES[0]?.name ?? "",
   });
+  const venueNames = [
+    ...new Set(
+      [...VENUES.map((v) => v.name), data.membership.venueName.trim(), s.venue, plan.venue].filter(
+        Boolean,
+      ),
+    ),
+  ];
   const grid = useMemo(() => monthGrid(cal.y, cal.m), [cal]);
 
   // Gear
