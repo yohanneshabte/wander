@@ -4,6 +4,7 @@ import {
   buildIcs,
   costPerVisit,
   creditsLeft,
+  GearCsvParseError,
   heatReminders,
   hsaYearTotal,
   monthGrid,
@@ -127,6 +128,19 @@ describe("parseGearCsv", () => {
   it("returns no rows without a valid header and data row", () => {
     assert.deepEqual(parseGearCsv("nope"), []);
     assert.deepEqual(parseGearCsv("Order Date,Title\n"), []);
+  });
+
+  it("supports BOMs, escaped quotes, multiline fields, and blank lines", () => {
+    assert.deepEqual(
+      parseGearCsv(
+        '\uFEFFOrder Date,Title,Item Total\r\n\r\n2026-03-02,"Pad ""Pro"",\r\nlarge","$1,234.50"\r\n',
+      ),
+      [{ name: 'Pad "Pro",\r\nlarge', date: "2026-03-02", price: 1234.5, source: "CSV" }],
+    );
+  });
+
+  it("rejects malformed CSV rather than importing partial data", () => {
+    assert.throws(() => parseGearCsv('Title\nValid\n"Unclosed'), GearCsvParseError);
   });
 });
 

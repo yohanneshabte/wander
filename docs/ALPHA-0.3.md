@@ -21,6 +21,8 @@ cold plunge, steam, and contrast recovery suites, so the default is
 
 ## Data rules
 
+- Pasted order CSV is parsed in the browser with Papa Parse; quoted commas,
+  escaped quotes, and multiline fields are supported. Malformed CSV is not imported.
 - Stored: dates, venue names, room temp, minutes, yes/no checks, gear names
   and prices, HSA amounts and categories, credit counts and dates.
 - Not stored: diagnoses, symptoms, vitals, or free-text notes. Nothing leaves

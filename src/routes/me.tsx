@@ -17,6 +17,7 @@ import {
   buildIcs,
   costPerVisit,
   creditsLeft,
+  GearCsvParseError,
   heatReminders,
   hsaYearTotal,
   monthGrid,
@@ -642,7 +643,14 @@ function MePage() {
               variant="outline"
               disabled={!csv.trim()}
               onClick={() => {
-                const rows = parseGearCsv(csv);
+                let rows;
+                try {
+                  rows = parseGearCsv(csv);
+                } catch (error) {
+                  if (!(error instanceof GearCsvParseError)) throw error;
+                  setCsvMsg(`Invalid CSV: ${error.message}`);
+                  return;
+                }
                 update((d) => ({
                   ...d,
                   gear: [...rows.map((r) => ({ id: uid(), ...r })), ...d.gear],
