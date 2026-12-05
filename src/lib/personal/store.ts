@@ -39,14 +39,28 @@ function read(): PersonalData {
     const { panelTests, ...parsed } = JSON.parse(raw) as Partial<PersonalData> & {
       panelTests?: { id: string; date: string; device: string }[];
     };
+    const normalizeVenue = (venue: string) =>
+      venue.trim().toLowerCase() === "recovery studio" ? "Studio" : venue;
     return {
       ...EMPTY,
       ...parsed,
+      sessions: (parsed.sessions ?? EMPTY.sessions).map((session) => ({
+        ...session,
+        venue: normalizeVenue(session.venue),
+      })),
+      planned: (parsed.planned ?? EMPTY.planned).map((plan) => ({
+        ...plan,
+        venue: normalizeVenue(plan.venue),
+      })),
       devices:
         parsed.devices ??
         (panelTests ?? []).map(({ id, date, device }) => ({ id, date, device, note: "" })),
       credits: { ...EMPTY.credits, ...parsed.credits },
-      membership: { ...EMPTY.membership, ...parsed.membership },
+      membership: {
+        ...EMPTY.membership,
+        ...parsed.membership,
+        venueName: normalizeVenue(parsed.membership?.venueName ?? EMPTY.membership.venueName),
+      },
     };
   } catch {
     return EMPTY;

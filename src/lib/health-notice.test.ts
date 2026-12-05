@@ -16,7 +16,7 @@ const VENDOR_NAMES = [
   /pressotherapy/gi,
   /aromatherapy/gi,
   /pemf therapy/gi,
-  /anti-aging/gi,
+  /^Refine Anti-Aging$/i,
 ];
 
 const SKIP_KEYS = new Set([
