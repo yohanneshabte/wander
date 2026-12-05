@@ -4,13 +4,13 @@ Personal-use only. `/me` is a client-side recovery log kept on the device.
 External venue apps stay the booking layer; `VENUES` in
 `src/lib/personal/config.ts` uses generic placeholders by default.
 
-| File                           | What                                                                  |
-| ------------------------------ | --------------------------------------------------------------------- |
-| `src/lib/personal/config.ts`   | `SECOND_MODALITY` (one swap point), generic venues, defaults          |
-| `src/lib/personal/protocol.ts` | water layer, modality layers, heat ladder, guardrails, home kit       |
-| `src/lib/personal/calc.ts`     | pure helpers: visits/month, cost per visit, credits, HSA, CSV, `.ics` |
-| `src/lib/personal/store.ts`    | device-only `localStorage` (`wander-personal-v1`)                     |
-| `src/routes/me.tsx`            | the dashboard                                                         |
+| File                           | What                                                                                                |
+| ------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `src/lib/personal/config.ts`   | `SECOND_MODALITY` (one swap point), generic venues, defaults                                        |
+| `src/lib/personal/protocol.ts` | water layer, modality layers, heat ladder, guardrails, home kit                                     |
+| `src/lib/personal/calc.ts`     | pure helpers: visits/month, cost per visit, credits, HSA, CSV, `.ics`                               |
+| `src/lib/personal/store.ts`    | device-only `localStorage` (`wander-personal-v1`), CRUD, JSON backup, redaction, persistence status |
+| `src/routes/me.tsx`            | the dashboard                                                                                       |
 
 ## Second modality
 
