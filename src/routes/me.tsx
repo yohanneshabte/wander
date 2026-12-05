@@ -33,7 +33,7 @@ import {
 import { downloadText, usePersonal } from "@/lib/personal/store";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/me")({ component: MePage });
+export const Route = createFileRoute("/me")({ ssr: false, component: MePage });
 
 const today = () => new Date().toLocaleDateString("en-CA");
 const money = (n: number) => `$${n.toFixed(2)}`;
