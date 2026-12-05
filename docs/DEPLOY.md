@@ -26,13 +26,22 @@ CI (`.github/workflows/ci.yml`): secret scan, typecheck, unit tests, lint
 1. Netlify: create a site from this repo. `netlify.toml` sets build, publish
    dir and `NITRO_PRESET=netlify`.
 2. GitHub, Settings, Environments: create `preview` and `production`. In each,
-   add secrets `NETLIFY_AUTH_TOKEN`, `NETLIFY_SITE_ID`; in `production` add
-   `DATABASE_URL` too, plus `BETTER_AUTH_SECRET` and `WANDER_*` codes in
-   Netlify's site environment variables.
-3. Squarespace domains: Settings, DNS, add the records Netlify shows for
+   add secrets `NETLIFY_AUTH_TOKEN`, `NETLIFY_SITE_ID`, and `DATABASE_URL`.
+   Use an isolated preview database; never use the production database for
+   previews. The selected environment's `DATABASE_URL` runs migrations during
+   its build.
+3. In Netlify's Functions runtime environment, set `DATABASE_URL` to the same
+   database used by that environment's migration build. Configure separate
+   production and deploy-preview values. Also set `VITE_AUTH_ENABLED=true`,
+   `BETTER_AUTH_SECRET`, `GROK_AUTH_ISSUER`, `GROK_AUTH_CLIENT_ID`,
+   `GROK_AUTH_CLIENT_SECRET`, and `WANDER_*` codes for both environments.
+   Set `BETTER_AUTH_URL` to `https://wanderbtw.live` in production and to the
+   exact public origin of each preview deployment (for example,
+   `https://pr-<number>--<site-name>.netlify.app`) in its runtime environment.
+4. Squarespace domains: Settings, DNS, add the records Netlify shows for
    `wanderbtw.live` (usually an `A` record for the apex and a `CNAME` for
    `www`), or switch nameservers to Netlify. Netlify issues the HTTPS cert.
-4. Branch protection on `main`: require the CI checks.
+5. Branch protection on `main`: require the CI checks.
 
 ## Known limits
 

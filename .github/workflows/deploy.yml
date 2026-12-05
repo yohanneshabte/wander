@@ -47,7 +47,7 @@ jobs:
       - run: npm run build
         if: steps.gate.outputs.ok == 'true'
         env:
-          DATABASE_URL: ${{ github.event_name == 'push' && secrets.DATABASE_URL || '' }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
       # Preview for PRs, production (wanderbtw.live) for pushes to main.
       - name: Deploy preview
         if: steps.gate.outputs.ok == 'true' && github.event_name == 'pull_request'

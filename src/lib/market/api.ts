@@ -289,7 +289,13 @@ export const claimStore = createServerFn({ method: "POST" })
   .validator((code: string) => code.trim().toLowerCase())
   .handler(async ({ context, data: code }) => {
     const listingId = STORE_CODES[code];
-    if (!listingId) throw new Error("That store code did not match.");
+    if (
+      !Object.hasOwn(STORE_CODES, code) ||
+      typeof listingId !== "string" ||
+      !listingId
+    ) {
+      throw new Error("That store code did not match.");
+    }
     const me = await profile(context.userId);
     if (me?.role === "admin") return { role: "admin", storeId: listingId };
     const sql = await getSql();

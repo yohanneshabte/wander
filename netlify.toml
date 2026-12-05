@@ -8,4 +8,4 @@
 
 # Production = wanderbtw.live (Squarespace DNS -> Netlify). See docs/DEPLOY.md.
 [context.deploy-preview.environment]
-  VITE_AUTH_ENABLED = "false"
+  VITE_AUTH_ENABLED = "true"
