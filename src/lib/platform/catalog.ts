@@ -1,4 +1,5 @@
 /**
+ * #TODO: lets make sure to pull dynamic data and not hardcode values here.
  * House seed: Watercourse (phone bathhouse) + SoliVana (online control).
  * Not affiliated — modeled from public pages for the pitch.
  */
