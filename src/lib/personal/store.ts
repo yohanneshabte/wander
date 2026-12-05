@@ -29,7 +29,7 @@ export const MAX_COLLECTION_ITEMS = 500;
 export type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 export type PersistenceStatus = "loading" | "saved" | "error";
-export type PersistenceErrorKind = "quota_exceeded" | "blocked" | "corrupt";
+export type PersistenceErrorKind = "quota_exceeded" | "blocked" | "corrupt" | "limit_exceeded";
 
 export type PersistenceError = {
   kind: PersistenceErrorKind;
@@ -648,6 +648,88 @@ export function mergePersonalData(current: PersonalData, incoming: PersonalData)
   });
 }
 
+function reconcileList<T extends { id: string }>(base: T[], local: T[], latest: T[]): T[] {
+  const before = new Map(base.map((item) => [item.id, item]));
+  const after = new Map(local.map((item) => [item.id, item]));
+  const changed = local.filter(
+    (item) => JSON.stringify(item) !== JSON.stringify(before.get(item.id)),
+  );
+  const changedIds = new Set(changed.map((item) => item.id));
+  return [
+    ...changed,
+    ...latest.filter(
+      (item) => !changedIds.has(item.id) && (!before.has(item.id) || after.has(item.id)),
+    ),
+  ];
+}
+
+export function reconcilePersonalData(
+  base: PersonalData,
+  local: PersonalData,
+  latest: PersonalData,
+): PersonalData {
+  const choose = <T>(before: T, after: T, current: T): T =>
+    JSON.stringify(before) === JSON.stringify(after) ? current : after;
+  return {
+    sessions: reconcileList(base.sessions, local.sessions, latest.sessions),
+    panelTests: reconcileList(base.panelTests, local.panelTests, latest.panelTests),
+    planned: reconcileList(base.planned, local.planned, latest.planned),
+    gear: reconcileList(base.gear, local.gear, latest.gear),
+    hsa: reconcileList(base.hsa, local.hsa, latest.hsa),
+    hsaTarget: choose(base.hsaTarget, local.hsaTarget, latest.hsaTarget),
+    credits: {
+      label: choose(base.credits.label, local.credits.label, latest.credits.label),
+      total: choose(base.credits.total, local.credits.total, latest.credits.total),
+      used: reconcileList(base.credits.used, local.credits.used, latest.credits.used),
+    },
+    membership: {
+      label: choose(base.membership.label, local.membership.label, latest.membership.label),
+      venueName: choose(
+        base.membership.venueName,
+        local.membership.venueName,
+        latest.membership.venueName,
+      ),
+      monthlyPrice: choose(
+        base.membership.monthlyPrice,
+        local.membership.monthlyPrice,
+        latest.membership.monthlyPrice,
+      ),
+    },
+  };
+}
+
+export function commitPersonalStorage(
+  base: PersonalData,
+  local: PersonalData,
+  storageArg?: StorageLike | null,
+) {
+  const latest = readPersonalStorage(storageArg);
+  if (latest.error) return { ok: false, data: local, updatedAt: null, error: latest.error };
+  const merged = reconcilePersonalData(base, local, latest.data);
+  if (
+    [
+      merged.sessions,
+      merged.panelTests,
+      merged.planned,
+      merged.gear,
+      merged.hsa,
+      merged.credits.used,
+    ].some((items) => items.length > MAX_COLLECTION_ITEMS)
+  ) {
+    return {
+      ok: false,
+      data: local,
+      updatedAt: null,
+      error: {
+        kind: "limit_exceeded" as const,
+        message:
+          "Changes were not saved because merging another tab's data exceeds the collection limit. Export your changes or remove entries before retrying.",
+      },
+    };
+  }
+  return writePersonalStorage(merged, storageArg);
+}
+
 export function countPersonalItems(data: PersonalData): number {
   return (
     data.sessions.length +
@@ -700,6 +782,8 @@ export function parsePersonalBackup(
 export function usePersonal() {
   const [data, setData] = useState<PersonalData>(EMPTY);
   const dataRef = useRef<PersonalData>(EMPTY);
+  const savedRef = useRef<PersonalData>(EMPTY);
+  const pendingRef = useRef(false);
   const [ready, setReady] = useState(false);
   const [persistenceError, setPersistenceError] = useState<PersistenceError | null>(null);
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
@@ -707,6 +791,7 @@ export function usePersonal() {
   useEffect(() => {
     const initial = readPersonalStorage();
     dataRef.current = initial.data;
+    savedRef.current = initial.data;
     setData(initial.data);
     setLastSavedAt(initial.updatedAt);
     setPersistenceError(initial.error);
@@ -715,7 +800,9 @@ export function usePersonal() {
     const onStorage = (event: StorageEvent) => {
       if (event.key !== null && event.key !== STORAGE_KEY) return;
       const synced = readPersonalStorage();
+      if (pendingRef.current || synced.error) return;
       dataRef.current = synced.data;
+      savedRef.current = synced.data;
       setData(synced.data);
       setLastSavedAt(synced.updatedAt);
       setPersistenceError(synced.error);
@@ -725,13 +812,16 @@ export function usePersonal() {
   }, []);
 
   const commit = useCallback((nextRaw: PersonalData): boolean => {
-    const result = writePersonalStorage(nextRaw);
+    const result = commitPersonalStorage(savedRef.current, nextRaw);
     dataRef.current = result.data;
     setData(result.data);
     if (result.ok) {
+      savedRef.current = result.data;
+      pendingRef.current = false;
       setPersistenceError(null);
       setLastSavedAt(result.updatedAt);
     } else {
+      pendingRef.current = true;
       setPersistenceError(result.error);
     }
     return result.ok;
@@ -789,6 +879,12 @@ export function usePersonal() {
     setData(cleared);
     setLastSavedAt(null);
     const res = clearPersonalStorage();
+    if (res.ok) {
+      savedRef.current = cleared;
+      pendingRef.current = false;
+    } else {
+      pendingRef.current = true;
+    }
     setPersistenceError(res.ok ? null : res.error);
     return res.ok;
   }, []);

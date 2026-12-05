@@ -2,9 +2,11 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   EMPTY,
+  MAX_COLLECTION_ITEMS,
   STORAGE_KEY,
   addPersonalItem,
   clearPersonalStorage,
+  commitPersonalStorage,
   mergePersonalData,
   parsePersonalBackup,
   readPersonalStorage,
@@ -144,6 +146,102 @@ describe("readPersonalStorage and writePersonalStorage", () => {
     const cleared = clearPersonalStorage(storage);
     assert.equal(cleared.ok, true);
     assert.equal(storage.getItem(STORAGE_KEY), null);
+  });
+
+  it("reconciles stale tab additions, edits, deletions, and independent settings", () => {
+    const storage = memoryStorage();
+    const base = addPersonalItem(EMPTY, "gear", {
+      id: "original",
+      name: "Original",
+      date: "2026-05-01",
+      price: 50,
+      source: "Manual",
+    });
+    writePersonalStorage(base, storage);
+    const remote = addPersonalItem({ ...base, hsaTarget: 4500 }, "gear", {
+      id: "remote",
+      name: "Remote",
+      date: "2026-05-02",
+      price: 20,
+      source: "Manual",
+    });
+    writePersonalStorage(remote, storage);
+    const local = addPersonalItem(removePersonalItem(base, "gear", "original"), "gear", {
+      id: "local",
+      name: "Local",
+      date: "2026-05-03",
+      price: 30,
+      source: "Manual",
+    });
+    const result = commitPersonalStorage(
+      base,
+      {
+        ...local,
+        membership: { ...local.membership, monthlyPrice: 75 },
+      },
+      storage,
+    );
+    assert.equal(result.ok, true);
+    assert.deepEqual(
+      result.data.gear.map((item) => item.id),
+      ["local", "remote"],
+    );
+    assert.equal(result.data.hsaTarget, 4500);
+    assert.equal(result.data.membership.monthlyPrice, 75);
+    assert.deepEqual(readPersonalStorage(storage).data, result.data);
+  });
+
+  it("preserves remote edits to unchanged records and applies local edits", () => {
+    const storage = memoryStorage();
+    const base = addPersonalItem(
+      addPersonalItem(EMPTY, "gear", {
+        id: "a",
+        name: "A",
+        date: "2026-05-01",
+        price: 1,
+        source: "Manual",
+      }),
+      "gear",
+      { id: "b", name: "B", date: "2026-05-01", price: 2, source: "Manual" },
+    );
+    const remote = updatePersonalItem(base, "gear", "a", { price: 10 });
+    const local = updatePersonalItem(base, "gear", "b", { price: 20 });
+    writePersonalStorage(remote, storage);
+    const result = commitPersonalStorage(base, local, storage);
+    assert.equal(result.ok, true);
+    assert.equal(result.data.gear.find((item) => item.id === "a")?.price, 10);
+    assert.equal(result.data.gear.find((item) => item.id === "b")?.price, 20);
+  });
+
+  it("does not overwrite unreadable storage or truncate an over-limit merge", () => {
+    const corrupt = memoryStorage({ [STORAGE_KEY]: "{invalid" });
+    assert.equal(commitPersonalStorage(EMPTY, EMPTY, corrupt).ok, false);
+    assert.equal(corrupt.getItem(STORAGE_KEY), "{invalid");
+
+    const storage = memoryStorage();
+    const full = {
+      ...EMPTY,
+      gear: Array.from({ length: MAX_COLLECTION_ITEMS }, (_, i) => ({
+        id: `g-${i}`,
+        name: "Item",
+        date: "2026-05-01",
+        price: 1,
+        source: "Manual",
+      })),
+    };
+    writePersonalStorage(full, storage);
+    const local = addPersonalItem(EMPTY, "gear", {
+      id: "local",
+      name: "Local",
+      date: "2026-05-01",
+      price: 1,
+      source: "Manual",
+    });
+    const result = commitPersonalStorage(EMPTY, local, storage);
+    assert.equal(result.ok, false);
+    assert.equal(result.error?.kind, "limit_exceeded");
+    assert.equal(result.data.gear[0]?.id, "local");
+    assert.equal(readPersonalStorage(storage).data.gear.length, MAX_COLLECTION_ITEMS);
   });
 });
 
