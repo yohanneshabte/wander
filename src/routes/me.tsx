@@ -83,7 +83,11 @@ function Del({ onClick }: { onClick: () => void }) {
 
 function MePage() {
   const { data, update, ready, clearAll } = usePersonal();
-  const venueNames = VENUES.map((v) => v.name);
+  const venueNames = [
+    ...new Set(
+      [...VENUES.map((v) => v.name), data.membership.venueName.trim()].filter(Boolean),
+    ),
+  ];
 
   // Sauna session form
   const [s, setS] = useState({
@@ -244,6 +248,7 @@ function MePage() {
             ) : null}
             <Button
               className="col-span-2"
+              disabled={!s.date}
               onClick={() =>
                 update((d) => ({ ...d, sessions: [{ id: uid(), ...s }, ...d.sessions] }))
               }
@@ -477,8 +482,16 @@ function MePage() {
                       logged && "bg-sage-soft",
                     )}
                   >
-                    {day ? Number(day.slice(8)) : ""}
-                    {planned ? <span className="size-1 rounded-full bg-wood" /> : null}
+                    {day ? (
+                      <>
+                        <span aria-hidden="true">{Number(day.slice(8))}</span>
+                        <span className="sr-only">
+                          {day}{logged ? ", logged session" : ""}{planned ? ", planned session" : ""}
+                          {day === today() ? ", today" : ""}
+                        </span>
+                      </>
+                    ) : ""}
+                    {planned ? <span aria-hidden="true" className="size-1 rounded-full bg-wood" /> : null}
                   </span>
                 );
               })}
@@ -526,6 +539,7 @@ function MePage() {
             </label>
             <Button
               variant="outline"
+              disabled={!plan.date}
               onClick={() =>
                 update((d) => ({
                   ...d,
@@ -710,7 +724,7 @@ function MePage() {
             <Button
               className="col-span-2"
               variant="outline"
-              disabled={!(Number(h.amount) > 0)}
+              disabled={!h.date || !(Number(h.amount) > 0)}
               onClick={() => {
                 update((d) => ({
                   ...d,

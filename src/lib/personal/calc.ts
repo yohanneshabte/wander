@@ -105,7 +105,9 @@ export function parseGearCsv(text: string): Omit<Gear, "id">[] {
   if (lines.length < 2) return [];
   const head = splitCsvLine(lines[0]).map((h) => h.toLowerCase());
   const find = (...keys: string[]) => head.findIndex((h) => keys.some((k) => h.includes(k)));
-  const iName = find("product name", "title", "item", "name");
+  const iName = head.findIndex((h) =>
+    ["product name", "product title", "title", "item name", "item title", "item", "name"].includes(h),
+  );
   const iDate = find("order date", "date");
   const iPrice = find("total owed", "item total", "unit price", "price", "total", "amount");
   if (iName < 0) return [];
