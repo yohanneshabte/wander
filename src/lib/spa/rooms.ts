@@ -89,7 +89,7 @@ export const ROOMS: Room[] = [
     number: 6,
     name: "Six Dragonflies",
     short: "Dragons",
-    blurb: "Sauna and therapeutic cold plunge.",
+    blurb: "Sauna and cold plunge.",
     amenities: ["sauna", "plunge"],
     maxGuests: 4,
     image: "/rooms/six-dragonflies.jpg",

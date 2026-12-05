@@ -84,7 +84,7 @@ function Home() {
           ) : (
             <div className="flex h-56 flex-col justify-end px-5 py-5">
               <p className="font-display text-2xl text-wood">Nine private suites</p>
-              <p className="mt-1 text-sm text-muted">16 therapies · Redwood City</p>
+              <p className="mt-1 text-sm text-muted">16 services · Redwood City</p>
             </div>
           )}
         </div>
@@ -138,12 +138,21 @@ function Home() {
           <Pitch title="Still a demo" body={house.site.bookingNote} />
         ) : null}
         <li className="rounded-2xl bg-surface px-4 py-3 shadow-[var(--shadow-border)]">
-          <p className="font-medium text-wood">What am I getting?</p>
+          <p className="font-medium text-wood">Before you book</p>
           <p className="mt-1 text-sm leading-relaxed text-muted">
-            Checked claims, HSA/FSA notes, not a chatty front desk.
+            No health claims here. Read the provider&rsquo;s own safety information.
           </p>
           <Link to="/guide" className="mt-2 inline-block text-sm underline decoration-border">
-            Open the benefits guide
+            Read the health notice
+          </Link>
+        </li>
+        <li className="rounded-2xl bg-surface px-4 py-3 shadow-[var(--shadow-border)]">
+          <p className="font-medium text-wood">My recovery (personal)</p>
+          <p className="mt-1 text-sm leading-relaxed text-muted">
+            Water-first protocol and personal logs, kept on this device.
+          </p>
+          <Link to="/me" className="mt-2 inline-block text-sm underline decoration-border">
+            Open my dashboard
           </Link>
         </li>
         <li className="rounded-2xl bg-surface px-4 py-3 shadow-[var(--shadow-border)]">

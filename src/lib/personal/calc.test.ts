@@ -5,10 +5,8 @@ import {
   costPerVisit,
   creditsLeft,
   GearCsvParseError,
-  heatReminders,
   hsaYearTotal,
   monthGrid,
-  needsRestDay,
   parseGearCsv,
   visitsByMonth,
 } from "./calc.ts";
@@ -16,18 +14,9 @@ import {
 const DEFAULT_VENUE = "Venue A";
 const OTHER_VENUE = "Venue B";
 const UNMATCHED_VENUE = "Venue C";
-const DEFAULT_TEMP_F = 125;
-const DEFAULT_MINUTES = 15;
 
 function session(date: string, venue = DEFAULT_VENUE) {
-  return {
-    id: `${date}-${venue}`,
-    date,
-    venue,
-    tempF: DEFAULT_TEMP_F,
-    minutes: DEFAULT_MINUTES,
-    coolDown: true,
-  };
+  return { id: `${date}-${venue}`, date, venue };
 }
 
 describe("visitsByMonth", () => {
@@ -91,25 +80,6 @@ describe("hsaYearTotal", () => {
   });
 });
 
-describe("heatReminders", () => {
-  it("returns reminders only for exceeded limits", () => {
-    assert.deepEqual(heatReminders({ tempF: 125, minutes: 15, coolDown: true }), []);
-    assert.deepEqual(heatReminders({ tempF: 125, minutes: 25, coolDown: false }), [
-      "That's over the 20-minute cap — next time, try a shorter round.",
-      "Remember a cool-down after heat.",
-    ]);
-  });
-});
-
-describe("needsRestDay", () => {
-  it("flags back-to-back heat days but not gaps or fewer than two days", () => {
-    assert.equal(needsRestDay([session("2026-11-03"), session("2026-11-04")]), true);
-    assert.equal(needsRestDay([session("2026-11-01"), session("2026-11-04")]), false);
-    assert.equal(needsRestDay([session("2026-11-01")]), false);
-    assert.equal(needsRestDay([]), false);
-  });
-});
-
 describe("parseGearCsv", () => {
   it("parses quoted names, prices, and dates", () => {
     assert.deepEqual(
@@ -130,6 +100,12 @@ describe("parseGearCsv", () => {
     assert.deepEqual(parseGearCsv("Order Date,Title\n"), []);
   });
 
+  it("supports multiline quoted values and rejects malformed CSV", () => {
+    const rows = parseGearCsv('Title,Item Total\n"First line\nSecond line",12');
+    assert.equal(rows[0].name, "First line\nSecond line");
+    assert.throws(() => parseGearCsv('Title,Item Total\n"unfinished,12'), GearCsvParseError);
+  });
+
   it("supports BOMs, escaped quotes, multiline fields, and blank lines", () => {
     assert.deepEqual(
       parseGearCsv(
@@ -139,7 +115,7 @@ describe("parseGearCsv", () => {
     );
   });
 
-  it("prefers exact order dates and item prices over earlier competing columns", () => {
+  it("prioritizes exact and substring matches for dates and item prices", () => {
     assert.deepEqual(
       parseGearCsv(
         "Shipment Date,Item Subtotal,Order Total,Order Date,Title,Item Total,Unit Price\n" +
@@ -150,9 +126,6 @@ describe("parseGearCsv", () => {
     assert.deepEqual(parseGearCsv("Order Total,Unit Price,Title\n100,10,Pad"), [
       { name: "Pad", date: "", price: 10, source: "CSV" },
     ]);
-  });
-
-  it("falls back to prioritized substring matches when exact headers are absent", () => {
     assert.deepEqual(
       parseGearCsv(
         "Shipment Date,Purchase Order Date,Order Total USD,Item Total USD,Title\n" +
@@ -160,10 +133,6 @@ describe("parseGearCsv", () => {
       ),
       [{ name: "Pad", date: "2026-03-02", price: 20, source: "CSV" }],
     );
-  });
-
-  it("rejects malformed CSV rather than importing partial data", () => {
-    assert.throws(() => parseGearCsv('Title\nValid\n"Unclosed'), GearCsvParseError);
   });
 });
 

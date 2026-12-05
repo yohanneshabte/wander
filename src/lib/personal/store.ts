@@ -2,20 +2,20 @@
  * Device-only storage and CRUD helpers for the personal dashboard (`localStorage`, nothing sent to a server).
  *
  * Best practices for user, customer, vendor, and sensitive data in browser storage:
- * - Strict allowlist normalization: unknown keys (notes, emails, vendor URLs/tokens, order/account IDs, diagnoses) are dropped.
+ * - Strict allowlist normalization: unknown keys (emails, vendor URLs/tokens, order/account IDs, diagnoses) are dropped.
  * - Automatic sensitive-text redaction: URLs, emails, phone numbers, SSNs, and card/account digit sequences are redacted before persistence.
  * - Versioned envelope (`version: 1`) with legacy `wander-personal-v1` read compatibility.
  * - Explicit persistence status & error reporting when storage is full, blocked, or unreadable.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CREDITS_DEFAULT, HSA_TARGET_DEFAULT, MEMBERSHIP_DEFAULT } from "./config.ts";
+import { CREDITS_DEFAULT, MEMBERSHIP_DEFAULT } from "./config.ts";
 import {
   uid,
   type CreditUse,
   type Gear,
   type HsaSpend,
-  type PanelTest,
+  type DeviceUse,
   type Planned,
   type SaunaSession,
 } from "./calc.ts";
@@ -36,10 +36,10 @@ export type PersistenceError = {
   message: string;
 };
 
-/** Only counts, dates, generic venue/gear labels, temps/minutes, and amounts. No health or identity fields by design. */
+/** Only counts, dates, labels and amounts. No health or identity fields by design. */
 export type PersonalData = {
   sessions: SaunaSession[];
-  panelTests: PanelTest[];
+  devices: DeviceUse[];
   planned: Planned[];
   gear: Gear[];
   hsa: HsaSpend[];
@@ -48,11 +48,11 @@ export type PersonalData = {
   membership: { label: string; venueName: string; monthlyPrice: number };
 };
 
-export type PersonalCollectionKey = "sessions" | "panelTests" | "planned" | "gear" | "hsa";
+export type PersonalCollectionKey = "sessions" | "devices" | "planned" | "gear" | "hsa";
 
 export type PersonalCollectionMap = {
   sessions: SaunaSession;
-  panelTests: PanelTest;
+  devices: DeviceUse;
   planned: Planned;
   gear: Gear;
   hsa: HsaSpend;
@@ -66,6 +66,7 @@ type StoredEnvelope = {
 
 const PERSONAL_KEYS = [
   "sessions",
+  "devices",
   "panelTests",
   "planned",
   "gear",
@@ -77,11 +78,11 @@ const PERSONAL_KEYS = [
 
 export const EMPTY: PersonalData = {
   sessions: [],
-  panelTests: [],
+  devices: [],
   planned: [],
   gear: [],
   hsa: [],
-  hsaTarget: HSA_TARGET_DEFAULT,
+  hsaTarget: 0,
   credits: { ...CREDITS_DEFAULT, used: [] },
   membership: { ...MEMBERSHIP_DEFAULT },
 };
@@ -89,11 +90,11 @@ export const EMPTY: PersonalData = {
 function cloneEmpty(): PersonalData {
   return {
     sessions: [],
-    panelTests: [],
+    devices: [],
     planned: [],
     gear: [],
     hsa: [],
-    hsaTarget: HSA_TARGET_DEFAULT,
+    hsaTarget: 0,
     credits: { ...CREDITS_DEFAULT, used: [] },
     membership: { ...MEMBERSHIP_DEFAULT },
   };
@@ -248,6 +249,11 @@ function sanitizeNumber(
   return Math.round(clamped * factor) / factor;
 }
 
+function sanitizeVenue(value: unknown, fallback = ""): string {
+  const venue = sanitizeLabel(value, fallback);
+  return venue.toLowerCase() === "recovery studio" ? "Studio" : venue;
+}
+
 function sanitizeSession(raw: unknown): SaunaSession | null {
   if (!isRecord(raw)) return null;
   const date = sanitizeDate(raw.date);
@@ -255,14 +261,11 @@ function sanitizeSession(raw: unknown): SaunaSession | null {
   return {
     id: sanitizeId(raw.id),
     date,
-    venue: sanitizeLabel(raw.venue, "Venue"),
-    tempF: sanitizeNumber(raw.tempF, { fallback: 125, min: 0, max: 300, decimals: 0 }),
-    minutes: sanitizeNumber(raw.minutes, { fallback: 15, min: 0, max: 600, decimals: 0 }),
-    coolDown: Boolean(raw.coolDown),
+    venue: sanitizeVenue(raw.venue, "Venue"),
   };
 }
 
-function sanitizePanelTest(raw: unknown): PanelTest | null {
+function sanitizeDevice(raw: unknown): DeviceUse | null {
   if (!isRecord(raw)) return null;
   const date = sanitizeDate(raw.date);
   if (!date) return null;
@@ -270,10 +273,7 @@ function sanitizePanelTest(raw: unknown): PanelTest | null {
     id: sanitizeId(raw.id),
     date,
     device: sanitizeLabel(raw.device, "Device"),
-    area: sanitizeLabel(raw.area),
-    setting: sanitizeLabel(raw.setting),
-    minutes: sanitizeNumber(raw.minutes, { fallback: 10, min: 0, max: 600, decimals: 0 }),
-    skinCheck: Boolean(raw.skinCheck),
+    note: sanitizeLabel(raw.note),
   };
 }
 
@@ -286,7 +286,7 @@ function sanitizePlanned(raw: unknown): Planned | null {
     date,
     time: sanitizeTime(raw.time, "09:00"),
     title: sanitizeLabel(raw.title) || "Planned session",
-    venue: sanitizeLabel(raw.venue),
+    venue: sanitizeVenue(raw.venue),
   };
 }
 
@@ -363,12 +363,12 @@ export function sanitizePersonalData(raw: unknown): PersonalData {
 
   return {
     sessions: sanitizeList(payload.sessions, sanitizeSession),
-    panelTests: sanitizeList(payload.panelTests, sanitizePanelTest),
+    devices: sanitizeList(payload.devices ?? payload.panelTests, sanitizeDevice),
     planned,
     gear: sanitizeList(payload.gear, sanitizeGear),
     hsa: sanitizeList(payload.hsa, sanitizeHsa),
     hsaTarget: sanitizeNumber(payload.hsaTarget, {
-      fallback: HSA_TARGET_DEFAULT,
+      fallback: 0,
       min: 0,
       max: 1_000_000,
       decimals: 2,
@@ -394,7 +394,7 @@ export function sanitizePersonalData(raw: unknown): PersonalData {
       venueName:
         membershipRaw.venueName === undefined
           ? MEMBERSHIP_DEFAULT.venueName
-          : sanitizeLabel(membershipRaw.venueName, ""),
+          : sanitizeVenue(membershipRaw.venueName, ""),
       monthlyPrice: sanitizeNumber(membershipRaw.monthlyPrice, {
         fallback: MEMBERSHIP_DEFAULT.monthlyPrice,
         min: 0,
@@ -634,7 +634,7 @@ function mergeById<T extends { id: string }>(current: T[], incoming: T[]): T[] {
 export function mergePersonalData(current: PersonalData, incoming: PersonalData): PersonalData {
   return sanitizePersonalData({
     sessions: mergeById(current.sessions, incoming.sessions),
-    panelTests: mergeById(current.panelTests, incoming.panelTests),
+    devices: mergeById(current.devices, incoming.devices),
     planned: mergeById(current.planned, incoming.planned),
     gear: mergeById(current.gear, incoming.gear),
     hsa: mergeById(current.hsa, incoming.hsa),
@@ -672,7 +672,7 @@ export function reconcilePersonalData(
     JSON.stringify(before) === JSON.stringify(after) ? current : after;
   return {
     sessions: reconcileList(base.sessions, local.sessions, latest.sessions),
-    panelTests: reconcileList(base.panelTests, local.panelTests, latest.panelTests),
+    devices: reconcileList(base.devices, local.devices, latest.devices),
     planned: reconcileList(base.planned, local.planned, latest.planned),
     gear: reconcileList(base.gear, local.gear, latest.gear),
     hsa: reconcileList(base.hsa, local.hsa, latest.hsa),
@@ -709,7 +709,7 @@ export function commitPersonalStorage(
   if (
     [
       merged.sessions,
-      merged.panelTests,
+      merged.devices,
       merged.planned,
       merged.gear,
       merged.hsa,
@@ -733,7 +733,7 @@ export function commitPersonalStorage(
 export function countPersonalItems(data: PersonalData): number {
   return (
     data.sessions.length +
-    data.panelTests.length +
+    data.devices.length +
     data.planned.length +
     data.gear.length +
     data.hsa.length +

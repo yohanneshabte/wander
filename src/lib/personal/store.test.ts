@@ -51,9 +51,6 @@ describe("readPersonalStorage and writePersonalStorage", () => {
       id: "s-1",
       date: "2026-11-05",
       venue: DEFAULT_VENUE,
-      tempF: 130,
-      minutes: 15,
-      coolDown: true,
     });
 
     const written = writePersonalStorage(withSession, storage);
@@ -92,6 +89,21 @@ describe("readPersonalStorage and writePersonalStorage", () => {
     assert.equal(loaded.data.credits.total, EMPTY.credits.total);
   });
 
+  it("migrates legacy device and venue labels without retaining health fields", () => {
+    const data = sanitizePersonalData({
+      sessions: [{ id: "s", date: "2026-01-01", venue: " Recovery studio ", tempF: 120 }],
+      planned: [{ id: "p", date: "2026-01-01", venue: "Recovery studio" }],
+      panelTests: [{ id: "d", date: "2026-01-01", device: "Panel", skinCheck: true }],
+      membership: { venueName: "Recovery studio" },
+    });
+    assert.equal(data.sessions[0].venue, "Studio");
+    assert.equal(data.planned[0].venue, "Studio");
+    assert.equal(data.membership.venueName, "Studio");
+    assert.deepEqual(data.devices[0], { id: "d", date: "2026-01-01", device: "Panel", note: "" });
+    assert.equal("tempF" in data.sessions[0], false);
+    assert.equal("skinCheck" in data.devices[0], false);
+  });
+
   it("reports quota_exceeded when setItem fails while keeping sanitized in-memory data", () => {
     const storage: StorageLike = {
       getItem: () => null,
@@ -105,9 +117,6 @@ describe("readPersonalStorage and writePersonalStorage", () => {
       id: "s-quota",
       date: "2026-11-06",
       venue: DEFAULT_VENUE,
-      tempF: 135,
-      minutes: 15,
-      coolDown: false,
     });
 
     const result = writePersonalStorage(next, storage);

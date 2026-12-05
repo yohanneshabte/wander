@@ -6,19 +6,14 @@ export type SaunaSession = {
   id: string;
   date: string; // YYYY-MM-DD
   venue: string;
-  tempF: number;
-  minutes: number;
-  coolDown: boolean;
 };
 
-export type PanelTest = {
+/** A plain note of when you used a device you own. Follow the maker's manual. */
+export type DeviceUse = {
   id: string;
   date: string;
   device: string;
-  area: string;
-  setting: string;
-  minutes: number;
-  skinCheck: boolean;
+  note: string;
 };
 
 export type Planned = { id: string; date: string; time: string; title: string; venue: string };
@@ -58,23 +53,6 @@ export function hsaYearTotal(rows: HsaSpend[], year: number) {
     .reduce((sum, r) => sum + (Number.isFinite(r.amount) ? r.amount : 0), 0);
 }
 
-/** Soft heat checks for one session; returns friendly reminders, never blocks. */
-export function heatReminders(s: Pick<SaunaSession, "tempF" | "minutes" | "coolDown">, cap = 20) {
-  const out: string[] = [];
-  if (s.minutes > cap)
-    out.push(`That's over the ${cap}-minute cap — next time, try a shorter round.`);
-  if (!s.coolDown) out.push("Remember a cool-down after heat.");
-  return out;
-}
-
-/** True when the last two logged heat days are back-to-back (nudge a rest day). */
-export function needsRestDay(sessions: SaunaSession[]) {
-  const days = [...new Set(sessions.map((s) => s.date))].sort().reverse();
-  if (days.length < 2) return false;
-  const diff = (Date.parse(days[0]) - Date.parse(days[1])) / 86_400_000;
-  return diff <= 1;
-}
-
 function toIsoDate(raw: string) {
   const t = Date.parse(raw);
   if (Number.isNaN(t)) return raw.slice(0, 10);
@@ -106,7 +84,9 @@ export function parseGearCsv(text: string): Omit<Gear, "id">[] {
     return -1;
   };
   const iName = head.findIndex((h) =>
-    ["product name", "product title", "title", "item name", "item title", "item", "name"].includes(h),
+    ["product name", "product title", "title", "item name", "item title", "item", "name"].includes(
+      h,
+    ),
   );
   const iDate = find("order date", "date");
   const iPrice = find(

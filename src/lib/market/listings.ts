@@ -5,13 +5,12 @@ import {
   type Prospect,
 } from "@/lib/directory/prospects";
 
+/** Interests are kinds of place or service, never health outcomes (docs/HEALTH.md). */
 export const GOAL_OPTIONS = [
-  { key: "gym", name: "Start gym", tags: ["gym", "hiit", "pt", "classes"] },
-  { key: "sauna", name: "Sauna habit", tags: ["sauna", "infrared", "soak"] },
-  { key: "sleep", name: "Sleep", tags: ["float", "rest", "soak"] },
-  { key: "pain", name: "Pain / back", tags: ["massage", "soak", "pemf"] },
-  { key: "recovery", name: "Recovery", tags: ["contrast", "cryo", "plunge", "compression"] },
-  { key: "focus", name: "Clearer head", tags: ["float", "labs", "longevity"] },
+  { key: "gym", name: "Gym", tags: ["gym", "hiit", "pt", "classes"] },
+  { key: "sauna", name: "Sauna", tags: ["sauna", "infrared", "soak"] },
+  { key: "recovery", name: "Cold & contrast", tags: ["contrast", "cryo", "plunge", "compression"] },
+  { key: "labs", name: "Labs", tags: ["labs", "dexa"] },
 ] as const;
 
 export function coverFor(kind: PlaceKind) {

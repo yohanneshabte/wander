@@ -5,12 +5,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
+import { codeFromEnv, lookupOwnCode } from "@/lib/demo-codes";
 import { LISTING_SEED, type ListingCard } from "./listings";
 import { KIND_MENU } from "@/lib/directory/prospects";
 import type { PlaceKind } from "@/lib/directory/prospects";
 
 const STORE_CODES: Record<string, string> = Object.fromEntries(
-  (process.env.WANDER_STORE_CODES || "desk-c:store-1,desk-d:store-2,desk-e:store-3")
+  (codeFromEnv("WANDER_STORE_CODES", "desk-c:store-1,desk-d:store-2,desk-e:store-3") ?? "")
     .split(",")
     .map((pair) => pair.split(":").map((s) => s.trim().toLowerCase()))
     .filter((p) => p.length === 2 && p[0] && p[1])
@@ -287,8 +288,10 @@ export const claimStore = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((code: string) => code.trim().toLowerCase())
   .handler(async ({ context, data: code }) => {
-    const listingId = STORE_CODES[code];
-    if (!listingId) throw new Error("That store code did not match.");
+    const listingId = lookupOwnCode(STORE_CODES, code);
+    if (!listingId) {
+      throw new Error("That store code did not match.");
+    }
     const me = await profile(context.userId);
     if (me?.role === "admin") return { role: "admin", storeId: listingId };
     const sql = await getSql();

@@ -15,7 +15,6 @@ import { todayISO } from "@/lib/spa/engine";
 import { toast } from "sonner";
 import { refreshSpa, useProfile } from "@/lib/spa/store";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
-import { noteWeekHit } from "@/lib/market/goals-local";
 import { placeMatchesTag } from "@/lib/market/tags";
 
 export const Route = createFileRoute("/explore/$id")({
@@ -61,7 +60,6 @@ function ListingPage() {
       const saved = await requestHold({
         data: { listingId, serviceName, date: todayISO() },
       });
-      for (const t of tags) noteWeekHit(t.key, todayISO());
       refreshSpa();
       toast(`Hold at ${saved.house}.`);
       await navigate({ to: "/account" });

@@ -80,7 +80,7 @@ function DirectoryDesk() {
       <h1 className="font-display text-3xl text-wood">Bay Area directory</h1>
       <p className="mt-2 text-sm leading-relaxed text-muted">
         {rows.length} modeled prospects. Gym, infrared, bathhouse, Korean spa,
-        longevity. Not affiliated — a private hit list until you research each
+        labs. Not affiliated — a private hit list until you research each
         house. OSM dump failed from this sandbox; this is a curated fill of the
         same schema.
       </p>
@@ -91,7 +91,7 @@ function DirectoryDesk() {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           className="mt-1 min-h-12 w-full rounded-2xl bg-surface px-4 text-base shadow-[var(--shadow-border)]"
-          placeholder="sauna, Fremont, peptides, desk…"
+          placeholder="sauna, Fremont, labs, desk…"
         />
       </label>
 

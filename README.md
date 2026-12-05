@@ -8,12 +8,17 @@ a Bay Area marketplace.
 any listed house.** Catalog rows are modeled from public pages for a demo.
 Do not present them as partners until you have a written yes.
 
+**Health notice.** Wander gives no medical advice and makes no health claims.
+Provider claims may be medically unverified or unverifiable. Read each
+provider's own safety material and consult a qualified professional before
+you book. See [docs/HEALTH.md](docs/HEALTH.md).
+
 ## What it does
 
 | Who | What |
 | --- | --- |
-| Guest | Book a room, Search nearby (offline, 100 miles), benefits guide |
-| Member | Health-week rings, holds across houses, goals |
+| Guest | Book a room, Search nearby (offline, 100 miles), health notice |
+| Member | Holds across houses, interests, personal log at `/me` |
 | Desk | Floor calendar, 15-min clean buffer, 75% concurrent cap |
 | Store | Isolated portal for one listing |
 | Owner | Hidden `/admin` — houses, traffic, demo toggles |
@@ -28,10 +33,10 @@ src/lib/spa/api.ts          bookings, visits, desk codes, site partition
 src/lib/platform/           multi-house catalog + profit sliders
 src/lib/market/search.ts    offline Search (no network)
 src/lib/market/tags.ts      workout / sauna / soak chips
-src/lib/evidence/           HSA/FSA + grounded claims
+src/lib/health-notice.ts    the one health warning, shown across the app
 src/lib/directory/          100-mile prospect dump (owner-gated public dir)
 migrations/                 numbered SQL, never edit applied files
-docs/                       architecture, security, gemini merge
+docs/                       architecture, security, health policy, gemini merge
 ```
 
 ## Run
