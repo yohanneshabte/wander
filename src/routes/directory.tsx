@@ -13,7 +13,9 @@ import {
   type Prospect,
   type Region,
 } from "@/lib/directory/prospects";
-import { ANCHORS, miles } from "@/lib/directory/geo";
+import { LocationPicker } from "@/components/location-picker";
+import { formatDistance, rankByDistance } from "@/lib/location/rank";
+import { useUserLocation } from "@/lib/location/use-user-location";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/directory")({
@@ -40,7 +42,7 @@ function DirectoryDesk() {
   const [kind, setKind] = useState<PlaceKind | "all">("all");
   const [gap, setGap] = useState<BookingGap | "all">("all");
   const [tag, setTag] = useState("");
-  const [anchor, setAnchor] = useState<keyof typeof ANCHORS>("sanLeandro");
+  const loc = useUserLocation();
 
   useEffect(() => {
     listProspects()
@@ -54,8 +56,7 @@ function DirectoryDesk() {
     return [...s].sort();
   }, [rows]);
 
-  const origin = ANCHORS[anchor];
-  const filtered = rows
+  const matching = rows
     .filter((p) => (region === "all" ? true : p.region === region))
     .filter((p) => (kind === "all" ? true : p.kind === kind))
     .filter((p) => (gap === "all" ? true : p.bookingGap === gap))
@@ -64,9 +65,9 @@ function DirectoryDesk() {
       if (!q.trim()) return true;
       const hay = `${p.name} ${p.city} ${p.kind} ${p.tags.join(" ")} ${p.pitch}`.toLowerCase();
       return hay.includes(q.trim().toLowerCase());
-    })
-    .map((p) => ({ p, dist: miles(origin, p) }))
-    .sort((a, b) => a.dist - b.dist);
+    });
+  // No radius here: the owner desk lists everything, nearest first once an origin is known.
+  const filtered = rankByDistance(matching, loc.origin, Infinity).map((p) => ({ p, dist: p.dist }));
 
   const pitchable = filtered.filter(
     (x) => x.p.bookingGap === "phone" || x.p.bookingGap === "walkin" || x.p.bookingGap === "weak_web",
@@ -129,13 +130,7 @@ function DirectoryDesk() {
           </Chip>
         ))}
       </div>
-      <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
-        {(Object.keys(ANCHORS) as (keyof typeof ANCHORS)[]).map((k) => (
-          <Chip key={k} on={anchor === k} onClick={() => setAnchor(k)}>
-            Near {ANCHORS[k].label}
-          </Chip>
-        ))}
-      </div>
+      <LocationPicker loc={loc} />
 
       <p className="mt-4 text-xs text-muted">
         {filtered.length} shown · {pitchable.length} still phone / walk-in / weak web
@@ -150,7 +145,7 @@ function DirectoryDesk() {
             >
               <div className="flex items-start justify-between gap-3">
                 <p className="text-sm font-medium">{p.name}</p>
-                <p className="text-xs tabular-nums text-muted">{dist.toFixed(1)} mi</p>
+                <p className="text-xs tabular-nums text-muted">{formatDistance(dist)}</p>
               </div>
               <p className="mt-1 text-xs text-muted">
                 {p.city} · {KIND_LABEL[p.kind]} · {GAP_LABEL[p.bookingGap]}

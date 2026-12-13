@@ -7,8 +7,10 @@ import { HealthNotice } from "@/components/health-notice";
 import { searchPlaces, RADIUS_MI } from "@/lib/market/search";
 import { VISUAL_TAGS, type TagKey } from "@/lib/market/tags";
 import { KIND_LABEL } from "@/lib/directory/prospects";
-import { ANCHORS } from "@/lib/directory/geo";
-import { formatMoney, cn } from "@/lib/utils";
+import { LocationPicker } from "@/components/location-picker";
+import { useUserLocation } from "@/lib/location/use-user-location";
+import { formatDistance } from "@/lib/location/rank";
+import { formatMoney } from "@/lib/utils";
 
 type Search = { q?: string; tag?: string };
 
@@ -24,7 +26,7 @@ function SearchPage() {
   const nav = Route.useSearch();
   const navigate = Route.useNavigate();
   const [draft, setDraft] = useState(nav.q ?? "");
-  const [anchor, setAnchor] = useState<keyof typeof ANCHORS>("sanLeandro");
+  const loc = useUserLocation();
   const tag = nav.tag ?? "";
   const q = nav.q ?? "";
 
@@ -33,10 +35,10 @@ function SearchPage() {
       searchPlaces({
         q,
         tag,
-        anchor,
+        origin: loc.origin,
         radius: RADIUS_MI,
       }),
-    [q, tag, anchor],
+    [q, tag, loc.origin],
   );
 
   function commit(next: Search) {
@@ -89,26 +91,14 @@ function SearchPage() {
           ))}
         </div>
 
-        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-          {(Object.keys(ANCHORS) as (keyof typeof ANCHORS)[]).map((k) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => setAnchor(k)}
-              className={cn(
-                "min-h-10 shrink-0 rounded-full px-3 text-sm",
-                anchor === k ? "bg-sage text-primary-fg" : "bg-surface shadow-[var(--shadow-border)]",
-              )}
-            >
-              {ANCHORS[k].label}
-            </button>
-          ))}
-        </div>
+        <LocationPicker loc={loc} />
 
         <HealthNotice compact className="mt-5" />
 
         <p className="mt-5 text-xs text-muted">
-          {hits.length} places within {RADIUS_MI} miles
+          {loc.origin
+            ? `${hits.length} places within ${RADIUS_MI} miles`
+            : `${hits.length} places. Choose your location to sort by distance`}
           {q ? ` for “${q}”` : ""}
         </p>
         <ul className="mt-3 flex flex-col gap-3">
@@ -129,7 +119,7 @@ function SearchPage() {
                       </p>
                     </div>
                     <p className="mt-1 text-xs text-muted">
-                      {p.city} · {p.dist.toFixed(1)} mi · {KIND_LABEL[p.kind]}
+                      {[p.city, formatDistance(p.dist), KIND_LABEL[p.kind]].filter(Boolean).join(" · ")}
                     </p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {p.tags.slice(0, 4).map((t) => {

@@ -31,6 +31,7 @@ placeholders such as `<OWNER_NAME>`, `<EMAIL>`, `<PHONE>`, `<VIN>`,
 
 ## Wander-specific notes (reviewed 2026-11-04)
 - **Stats/analytics:** No public `/stats`, `/analytics`, `/dashboard`, or `/metrics` route exists as of 2026-11-04, and there are no third-party analytics snippets or IDs. The only metrics view is the owner-only `adminStats` server function on `/admin`. It shows aggregate first-party `visits` counts (path, day, device, browser, sessions). Visit rows store the path, session id, device/OS/browser, screen, language, timezone, referrer, and user agent. They do not store names, emails, or IP addresses.
+- **Location (issue #17):** `/search` and `/directory` only ask for device location after a tap on "Use my location". The position is rounded to about 1 km, held in memory, and never stored, logged, or sent to a server. Manual area choices are catalog areas, not a default; no code may fall back to a fixed origin.
 - **/me personal dashboard (PR #1, 0.3 alpha):** Data is saved only in the browser's `localStorage` (key `wander-personal-v1`). Nothing is sent to a server or logged. Defaults in `src/lib/personal/config.ts` must stay generic.
 - [ ] `/me` data stays browser-local (no server functions, fetches, or logs touch it)
 - [ ] `src/lib/personal/config.ts` and seed data contain no real provider names, health routines, or personal schedules
