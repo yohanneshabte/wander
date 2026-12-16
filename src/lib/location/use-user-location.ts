@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { requestDeviceLocation, type LocationState } from "./geolocation";
 import { resolveOrigin, type AreaKey } from "./rank";
 
@@ -10,18 +10,24 @@ import { resolveOrigin, type AreaKey } from "./rank";
 export function useUserLocation() {
   const [state, setState] = useState<LocationState>({ status: "idle" });
   const [area, setArea] = useState<AreaKey | null>(null);
+  const requestId = useRef(0);
 
   const request = useCallback(async () => {
+    const currentRequestId = ++requestId.current;
     setState({ status: "requesting" });
     const geo = typeof navigator === "undefined" ? undefined : navigator.geolocation;
     const next = await requestDeviceLocation(geo);
+    if (currentRequestId !== requestId.current) return;
     setState(next);
     if (next.status === "granted") setArea(null);
   }, []);
 
   const chooseArea = useCallback((key: AreaKey | null) => {
+    requestId.current += 1;
     setArea(key);
-    if (key) setState((s) => (s.status === "granted" ? { status: "idle" } : s));
+    setState((s) =>
+      s.status === "requesting" || (key && s.status === "granted") ? { status: "idle" } : s,
+    );
   }, []);
 
   const origin = useMemo(() => resolveOrigin(state, area), [state, area]);

@@ -52,10 +52,12 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
       - name: Deploy preview / alpha
         if: steps.gate.outputs.ok == 'true' && github.ref != 'refs/heads/main'
+        env:
+          ALIAS_INPUT: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || github.ref_name }}
         run: |
-          ALIAS="${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || github.ref_name }}"
+          ALIAS="$ALIAS_INPUT"
           # Sanitize alias for Netlify (alphanumeric + hyphen)
-          ALIAS=$(echo "$ALIAS" | sed 's/[^a-zA-Z0-9-]/-/g' | tr '[:upper:]' '[:lower:]')
+          ALIAS=$(printf '%s' "$ALIAS" | sed 's/[^a-zA-Z0-9-]/-/g' | tr '[:upper:]' '[:lower:]')
           npx --yes netlify-cli deploy --dir=dist --functions=.netlify/functions-internal --alias="$ALIAS"
           echo "Deployed to alias: $ALIAS"
           echo "Expected custom domain (if DNS set): https://${ALIAS}.wanderbtw.live"
