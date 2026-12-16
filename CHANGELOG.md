@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+Location fix ([#17](https://github.com/yohanneshabte/wander/issues/17)). Search
+and the owner directory no longer start from a hardcoded anchor.
+
+- Distance origin is unknown until the user taps "Use my location" or picks an
+  area by hand. Denied, timeout, and unavailable states are handled, and the
+  list still works without distances.
+- Position is rounded to about 1 km and kept in memory only.
+- New `src/lib/location/` (pure, unit tested) and `LocationPicker` component.
+
 Health-claims trim. Wander now hosts no health claims and points readers to
 the provider and to qualified professionals. Policy: [docs/HEALTH.md](docs/HEALTH.md).
 

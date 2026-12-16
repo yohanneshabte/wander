@@ -1,15 +1,15 @@
 name: Deploy (Netlify)
 
-# Needs repo secrets NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID.
-# Without them the job skips; nothing is deployed and no secret is echoed.
+# Needs GitHub Environment secrets: NETLIFY_AUTH_TOKEN, NETLIFY_SITE_ID, DATABASE_URL.
+# Site: wander-va4x (id d1c3df28-da7c-4f2b-b6e4-dd70fafcdbc2)
+# Production: https://wanderbtw.live
+# Alpha/test: https://alpha-vN.wanderbtw.live (branch alias)
 on:
   pull_request:
-    branches: [main]
+    branches: [main, "alpha-*"]
   push:
-    branches: [main]
+    branches: [main, "alpha-*"]
 
-# Least privilege. Never switch to pull_request_target: it would expose
-# secrets to code from forks.
 permissions:
   contents: read
 
@@ -21,11 +21,9 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Secrets live in GitHub Environments (preview / production), not repo-wide.
-    # Add required reviewers on `production`. See docs/DEPLOY.md.
     environment:
-      name: ${{ github.event_name == 'push' && 'production' || 'preview' }}
-      url: ${{ github.event_name == 'push' && 'https://wanderbtw.live' || '' }}
+      name: ${{ github.ref == 'refs/heads/main' && 'production' || 'preview' }}
+      url: ${{ github.ref == 'refs/heads/main' && 'https://wanderbtw.live' || '' }}
     env:
       NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
       NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
@@ -34,7 +32,11 @@ jobs:
       - name: Check secrets
         id: gate
         run: |
-          if [ -n "$NETLIFY_AUTH_TOKEN" ] && [ -n "$NETLIFY_SITE_ID" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+          if [ -n "$NETLIFY_AUTH_TOKEN" ] && [ -n "$NETLIFY_SITE_ID" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Missing NETLIFY_AUTH_TOKEN or NETLIFY_SITE_ID; skipping deploy."
+          fi
       - uses: actions/checkout@v4
         if: steps.gate.outputs.ok == 'true'
       - uses: actions/setup-node@v7
@@ -48,10 +50,17 @@ jobs:
         if: steps.gate.outputs.ok == 'true'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      # Preview for PRs, production (wanderbtw.live) for pushes to main.
-      - name: Deploy preview
-        if: steps.gate.outputs.ok == 'true' && github.event_name == 'pull_request'
-        run: npx --yes netlify-cli deploy --dir=dist --functions=.netlify/functions-internal --alias=pr-${{ github.event.number }}
+      - name: Deploy preview / alpha
+        if: steps.gate.outputs.ok == 'true' && github.ref != 'refs/heads/main'
+        env:
+          ALIAS_INPUT: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || github.ref_name }}
+        run: |
+          ALIAS="$ALIAS_INPUT"
+          # Sanitize alias for Netlify (alphanumeric + hyphen)
+          ALIAS=$(printf '%s' "$ALIAS" | sed 's/[^a-zA-Z0-9-]/-/g' | tr '[:upper:]' '[:lower:]')
+          npx --yes netlify-cli deploy --dir=dist --functions=.netlify/functions-internal --alias="$ALIAS"
+          echo "Deployed to alias: $ALIAS"
+          echo "Expected custom domain (if DNS set): https://${ALIAS}.wanderbtw.live"
       - name: Deploy production
-        if: steps.gate.outputs.ok == 'true' && github.event_name == 'push'
+        if: steps.gate.outputs.ok == 'true' && github.ref == 'refs/heads/main'
         run: npx --yes netlify-cli deploy --prod --dir=dist --functions=.netlify/functions-internal

@@ -1,5 +1,9 @@
 import type { Prospect } from "./prospects";
 
+/**
+ * Catalog areas a user can pick by hand when device location is off.
+ * These are choices, never a default: code must not fall back to one of them.
+ */
 export const ANCHORS = {
   sanLeandro: { lat: 37.7249, lng: -122.1561, label: "San Leandro" },
   paloAlto: { lat: 37.4419, lng: -122.143, label: "Palo Alto" },
